@@ -14,6 +14,8 @@ interface Summary {
   n_papers?: number;
   split?: string;
   prereg_tag?: string;
+  regime?: string;
+  verdict?: string;
 }
 
 const summary = summaryJson as Summary;
@@ -46,10 +48,11 @@ export function ProofModal({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             <p className="muted num">
-              {summary.n_cases} cases from {summary.n_papers} papers · split {summary.split} · pre-registration tag <span className="mono">{summary.prereg_tag}</span>
+              {summary.n_cases} cases from {summary.n_papers} papers · split {summary.split} · regime {summary.regime} · pre-registration tag <span className="mono">{summary.prereg_tag}</span>
             </p>
+            {summary.verdict && <p data-testid="proof-verdict"><strong>{summary.verdict}</strong></p>}
             <table data-testid="proof-table">
-              <thead><tr><th>System</th><th>n</th><th>Recall at 1</th><th>Recall at 5</th><th>Recall at 10</th><th>MRR at 10</th></tr></thead>
+              <thead><tr><th>System</th><th>n</th><th>Recall at 1 (95% CI)</th><th>Recall at 5</th><th>Recall at 10</th><th>MRR at 10</th></tr></thead>
               <tbody>
                 {summary.systems.map((s) => (
                   <tr key={s.id}><td>{s.name}</td><td>{s.n}</td><td>{fmt(s.r1)}</td><td>{fmt(s.r5)}</td><td>{fmt(s.r10)}</td><td>{fmt(s.mrr10)}</td></tr>

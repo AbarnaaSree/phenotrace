@@ -113,10 +113,10 @@ def main() -> int:
     (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     with open(out / "per_case.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, lineterminator="\n")
-        w.writerow(["case_id", "paper", "regime", "gold_orpha", "paper_cited_in_hpoa", "candidates"]
+        w.writerow(["case_id", "paper", "regime", "gold_orpha", "paper_cited_in_hpoa", "has_gold_gene", "candidates"]
                    + [f"{s}_{k}" for s in SYSTEMS for k in ("pess", "opt", "gene_rank")])
         for x in rows:
-            w.writerow([x["case_id"], x["paper"], x["regime"], x["gold"], int(x["paper_cited_in_hpoa"]), x["candidates"]]
+            w.writerow([x["case_id"], x["paper"], x["regime"], x["gold"], int(x["paper_cited_in_hpoa"]), int(x["has_gold_gene"]), x["candidates"]]
                        + [("" if x["systems"][s][k] is None else x["systems"][s][k]) for s in SYSTEMS for k in ("pess", "opt", "gene_rank")])
     (out / "summary.md").write_text(render(summary), encoding="utf-8")
     print(render(summary))
@@ -155,7 +155,7 @@ def render(s: dict) -> str:
     e = s["engine_rank_ms_node"]
     lines += ["", f"Regime B transform totals: {t['replaced']} terms replaced by a parent, {t['lost_to_pruning']} present "
               f"terms lost to pruning, {t['excluded_dropped']} ruled-out terms dropped as contradictions.", "",
-              f"Engine time per case (Node, Query 2 over all candidates): p50 {e['p50']:.0f} ms, p95 {e['p95']:.0f} ms "
+              f"Engine time per case during the benchmark (Node, Query 2 over all candidates, 4 engine shards and the baseline pool running at once, so not a latency receipt; see docs/m0-receipts.json): p50 {e['p50']:.0f} ms, p95 {e['p95']:.0f} ms "
               f"(n = {e['n']}).", ""]
     return "\n".join(lines)
 

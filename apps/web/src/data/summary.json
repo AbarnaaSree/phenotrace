@@ -1,1 +1,113 @@
-{"status":"pending","mode":"A","systems":[],"d12_sentence":"Retrieval against Orphanet expert profiles on published case reports. Orphanet annotations cite no PubMed IDs, so we cannot rule out that curators used the same papers.","note":"Benchmark not yet run."}
+{
+ "status": "final",
+ "mode": "A",
+ "split": "test",
+ "regime": "B (synthetic coarsening, pre-registered primary)",
+ "n_cases": 2727,
+ "n_papers": 353,
+ "prereg_tag": "prereg-v1",
+ "verdict": "Pre-registered contrast R@1 PhenoTrace \u2212 B4: -8.7 points (95% CI -14.6 to -1.8): worse than B4.",
+ "systems": [
+  {
+   "id": "Ours",
+   "name": "PhenoTrace (Relate WASM)",
+   "n": 2727,
+   "r1": {
+    "est": 0.1415,
+    "lo": 0.0936,
+    "hi": 0.2197
+   },
+   "r5": {
+    "est": 0.2824,
+    "lo": 0.1974,
+    "hi": 0.4043
+   },
+   "r10": {
+    "est": 0.355,
+    "lo": 0.255,
+    "hi": 0.4884
+   },
+   "mrr10": {
+    "est": 0.2023,
+    "lo": 0.1391,
+    "hi": 0.2972
+   }
+  },
+  {
+   "id": "B1",
+   "name": "B1 exact-term overlap",
+   "n": 2727,
+   "r1": {
+    "est": 0.0671,
+    "lo": 0.0446,
+    "hi": 0.0908
+   },
+   "r5": {
+    "est": 0.2098,
+    "lo": 0.1548,
+    "hi": 0.2592
+   },
+   "r10": {
+    "est": 0.275,
+    "lo": 0.2135,
+    "hi": 0.3295
+   },
+   "mrr10": {
+    "est": 0.1276,
+    "lo": 0.0955,
+    "hi": 0.1579
+   }
+  },
+  {
+   "id": "B3",
+   "name": "B3 BM25 (labels)",
+   "n": 2727,
+   "r1": {
+    "est": 0.2149,
+    "lo": 0.1425,
+    "hi": 0.2821
+   },
+   "r5": {
+    "est": 0.4111,
+    "lo": 0.3146,
+    "hi": 0.4982
+   },
+   "r10": {
+    "est": 0.5218,
+    "lo": 0.4184,
+    "hi": 0.6066
+   },
+   "mrr10": {
+    "est": 0.2996,
+    "lo": 0.2192,
+    "hi": 0.3734
+   }
+  },
+  {
+   "id": "B4",
+   "name": "B4 Resnik BMA",
+   "n": 2727,
+   "r1": {
+    "est": 0.2285,
+    "lo": 0.1821,
+    "hi": 0.2767
+   },
+   "r5": {
+    "est": 0.4789,
+    "lo": 0.387,
+    "hi": 0.5571
+   },
+   "r10": {
+    "est": 0.5911,
+    "lo": 0.5042,
+    "hi": 0.6657
+   },
+   "mrr10": {
+    "est": 0.3398,
+    "lo": 0.2806,
+    "hi": 0.3971
+   }
+  }
+ ],
+ "d12_sentence": "Mode A is retrieval against Orphanet expert profiles on published case reports; we cannot rule out that curators used the same papers."
+}

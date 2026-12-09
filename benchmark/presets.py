@@ -16,6 +16,7 @@ import metrics  # noqa: E402
 import oracle  # noqa: E402
 
 OUT = oracle.ROOT / "apps/web/src/data/presets.json"
+FIXTURE = oracle.ROOT / "benchmark/fixtures/presets_expected.json"  # judge.sh step 4
 
 
 def title(g: oracle.Graph, obs: list[str]) -> str:
@@ -57,6 +58,13 @@ def main() -> int:
         raise SystemExit(f"only {len(presets)} presets met the rules")
     out = [{"preset_id": f"p{i + 1}", **{k: v for k, v in p.items() if not k.startswith("_")}} for i, p in enumerate(presets)]
     OUT.write_text("[\n" + ",\n".join("  " + json.dumps(p) for p in out) + "\n]\n", encoding="utf-8")
+    expected = []
+    for p, o in zip(presets, out):
+        r = oracle.rank_case(g, p["observed"], p["excluded"])
+        expected.append({"preset_id": o["preset_id"], "target_id": p["target_id"], "target_rank": p["_rank"],
+                         "top3_tie_groups": oracle.tie_groups(r["ranked"], 3), "candidates": r["candidates"]})
+    FIXTURE.parent.mkdir(parents=True, exist_ok=True)
+    FIXTURE.write_text(json.dumps(expected, indent=1) + "\n", encoding="utf-8")
     for p in presets:
         print(p["target_id"], g.name[p["target_id"]][:50], "rank", p["_rank"], "excl-moves" if p["_moved"] else "",
               len(p["observed"]), len(p["excluded"]), p["title"])

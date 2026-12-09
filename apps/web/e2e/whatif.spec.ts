@@ -36,12 +36,14 @@ test('why lanes add up to the score', async ({ page }) => {
   c.expectNone();
 });
 
-test('proof modal shows pending state and the D12 sentence', async ({ page }) => {
+test('proof modal shows the frozen Test results, the verdict and the D12 sentence', async ({ page }) => {
   const c = watchConsole(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Proof' }).click();
-  await expect(page.getByTestId('proof-pending')).toContainText('Benchmark not yet run');
-  await expect(page.getByTestId('d12')).toContainText('Orphanet annotations cite no PubMed IDs');
+  await expect(page.getByTestId('proof-table')).toContainText('PhenoTrace (Relate WASM)');
+  await expect(page.getByTestId('proof-table')).toContainText('B4 Resnik BMA');
+  await expect(page.getByTestId('proof-verdict')).toContainText('Pre-registered contrast');
+  await expect(page.getByTestId('d12')).toContainText('we cannot rule out that curators used the same papers');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   c.expectNone();
