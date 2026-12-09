@@ -55,12 +55,30 @@ An exploratory analysis on the Dev split only, run after the Test run, explains 
    [Relate](https://www.npmjs.com/package/@relate/relate-wasm) running as WebAssembly in a worker. It stores them in
    OPFS and makes no server calls. After the first visit, a service worker serves the app offline.
 3. A Cypher query ranks every disease with at least one matching finding (Query 2 in `db/queries/02_rank.cypher`).
-4. **Why** shows, for each finding, which disease feature it matched through `IS_A` and how much that match added.
-   The lanes plus the ruled-out penalties replay to the exact score.
+4. **Why** draws the connected context as a graph: each finding follows its `IS_A` path through HPO to the disease
+   annotation it matched, and every lane converges on the disease, weighted by what it added. The lanes plus the
+   ruled-out penalties replay to the exact score.
 5. **What-if** opens a Relate transaction, flips a finding between present and ruled out, re-ranks, and then either
    discards (rollback, with a digest check that the ranking is identical) or keeps the change.
 
 Each disease lists its **associated** genes from Orphanet. These are associations, not causal claims.
+
+## Use it from an AI agent (MCP)
+
+The same engine, seed and Cypher run behind an MCP server, so an agent such as Claude Code can work a case the way a
+researcher would: map plain words to HPO terms, rank, read the `IS_A` paths behind the top scores, ask the graph which
+finding would best separate the leaders, and test that finding inside a Relate transaction that is always rolled
+back.
+
+```bash
+make mcp        # stdio MCP server; Claude Code picks it up from .mcp.json in the repository root
+make test-mcp   # drives the server as a client: every tool, rollback proof, write refusal
+```
+
+In [a recorded run](docs/agent/transcript.md), Claude Code received only plain words from the featured published
+case. It found that one unreported finding (head size) decides whether Wolf-Hirschhorn or Nager syndrome leads, and
+proved both directions with rolled-back what-ifs. Nager syndrome is the disease the source paper reported. Setup and
+the tool list are in [the MCP guide](mcp/README.md).
 
 ## How the score works
 
@@ -111,6 +129,7 @@ interface; they are not evidence.
 | `apps/web/` | Vite and React app; `src/worker/` holds the Relate worker and engine |
 | `benchmark/` | Pre-registration, cohort, oracle, baselines, statistics, public results |
 | `contracts/` | Seed schema and worker RPC contract |
+| `mcp/` | MCP server for AI agents over the same engine (no SDK dependency) |
 | `scripts/gates/` | CI gates: licence, offline, language, no raw execute |
 | `docs/` | Plan, M0 receipts, architecture, limitations |
 
@@ -121,13 +140,14 @@ interface; they are not evidence.
 | `make bootstrap` | Verify the vendored WASM and install JS dependencies |
 | `make data seed` | Download the pinned sources and build the seed |
 | `make test-pipeline test-worker` | ETL rule tests and worker unit tests (Node, real WASM) |
+| `make mcp test-mcp` | Run the MCP server for agents; drive it over stdio in a test |
 | `make parity` | Relate WASM vs `oracle.py` on the plan §4.3 cases |
 | `make e2e` | Playwright at 1440 and 1280 px, including the offline reload |
 | `make verify-m0` | M0 receipts in headless Chrome |
 | `make benchmark` | Recompute the public report from the committed per-case CSV |
 | `make reproduce` | Re-run the frozen Test protocol from scratch and compare |
 
-Tier 2 (native CLI and MCP) and Mode B (local, OMIM) are not built.
+The native Relate CLI demo and Mode B (local, OMIM) are not built.
 
 ## Licences
 

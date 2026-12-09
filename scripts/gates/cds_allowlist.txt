@@ -1,3 +1,4 @@
 # Research-use-only sentences; matching text is removed from a line before the banned-term scan.
 Research use only — not for diagnosis
 Research Use Only. Not a medical device; not for diagnosis.
+Research use only, not for diagnosis

@@ -28,9 +28,20 @@ export function plainLabel(t: { label: string; lay?: string | null; gloss?: stri
 }
 
 /** User text -> full-text query: up to six words, each as a prefix term ("long fingers" -> "long* fingers*"). */
+/** Light suffix stripping so inflected words still prefix-match ("downslanting eyes" -> "downslant* eye*"). */
+export function stem(w: string): string {
+  for (const suf of ['ing', 'ed', 'es', 's']) {
+    if (w.endsWith(suf) && w.length - suf.length >= 3) return w.slice(0, -suf.length);
+  }
+  return w;
+}
+
+function queryWords(text: string): string[] {
+  return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).slice(0, 6).map(stem);
+}
+
 export function searchQuery(text: string): string {
-  const words = text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-  return words.slice(0, 6).map((w) => `${w}*`).join(' ');
+  return queryWords(text).map((w) => `${w}*`).join(' ');
 }
 
 /** FNV-1a 32-bit hex: a cheap equality digest for the ranking (not a security hash). */
@@ -56,8 +67,8 @@ export function byScore<T extends { score: number }>(xs: T[], key: (x: T) => str
 export function rerankSearch<
   T extends { label: string; lay?: string | null; synonyms?: string | null; score: number; hpo_id: string },
 >(text: string, hits: T[], limit = 10): T[] {
-  const words = text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-  const q = words.join(' ');
+  const words = queryWords(text);
+  const q = (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).join(' ');
   const norm = (s: string) => (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).join(' ');
   const key = (h: T): number[] => {
     const label = norm(h.label);

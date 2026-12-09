@@ -91,6 +91,7 @@ jobs:
       - run: make bootstrap
       - run: make data seed
       - run: make test-worker
+      - run: make test-mcp
       - run: make parity
       - run: ./judge.sh
       - run: cd apps/web && npx playwright install-deps chromium || true

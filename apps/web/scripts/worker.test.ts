@@ -23,6 +23,9 @@ test('seed: complete marker, counts and ontology applied', () => {
 
 test('search finds seizure and layperson synonyms', () => {
   assert.ok(engine.search('seiz').slice(0, 3).some((h) => h.hpo_id === 'HP:0001250'));
+  // inflected words still match: "downslanting" -> Downslanted palpebral fissures, not "Red eye"
+  assert.equal(engine.search('downslanting eyes')[0]?.hpo_id, 'HP:0000494');
+  assert.ok(engine.search('seizures').slice(0, 3).some((h) => h.hpo_id === 'HP:0001250'));
   assert.ok(engine.search('long fingers').slice(0, 3).some((h) => h.hpo_id === 'HP:0100807' || h.hpo_id === 'HP:0001166'));
 });
 
