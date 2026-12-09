@@ -10,5 +10,6 @@ export default defineConfig({
   resolve: { alias: { '@contracts': contracts } },
   server: { fs: { allow: ['.', contracts] } },
   worker: { format: 'es' },
-  build: { target: 'es2022' },
+  // CSP font-src 'self' forbids data: URIs, so never inline assets.
+  build: { target: 'es2022', assetsInlineLimit: 0 },
 });

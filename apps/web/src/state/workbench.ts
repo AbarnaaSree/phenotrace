@@ -102,6 +102,7 @@ export function useWorkbench(api: PhenoApi): Workbench {
   const writeCase = useCallback(async (o: HpoId[], x: HpoId[]): Promise<void> => {
     setObs(o);
     setExcl(x);
+    setBusy(true);
     try {
       await api.setCase(CASE_ID, o, x);
       setLastQuery('set_case');
@@ -124,6 +125,7 @@ export function useWorkbench(api: PhenoApi): Workbench {
   }, [writeCase]);
 
   const flipLive = useCallback(async (id: HpoId, to: 'observed' | 'excluded') => {
+    setBusy(true);
     try {
       await api.whatIf.flip(id, to);
       setLastQuery('flip');

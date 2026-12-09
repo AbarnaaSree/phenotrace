@@ -55,7 +55,7 @@ export function CaseView({ api, wb, searchReady, ready }: Props) {
           </div>
         </section>
       </div>
-      <div className="stack" aria-live="polite">
+      <div className="stack" aria-live="polite" aria-busy={wb.busy} data-testid="results-pane">
         <h2>Ranked diseases</h2>
         <ContradictionBanner items={wb.contradictions} label={wb.label} />
         {wb.error && <div className="banner crimson" role="alert">{wb.error}</div>}
