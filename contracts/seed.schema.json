@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AbarnaaSree/phenotrace/contracts/seed.schema.json",
+  "title": "PhenoTrace seed (columnar)",
+  "description": "Written by pipeline/export_seed.py, read by apps/web/src/worker/seed.ts and judge.sh. Every table is an object of equal-length column arrays. Frozen at the end of Phase 1; change only by a reviewed PR.",
+  "type": "object",
+  "required": ["attribution", "mode", "etl_version", "phenotypes", "is_a", "diseases", "has_phenotype", "excludes", "genes", "associated_gene"],
+  "additionalProperties": false,
+  "properties": {
+    "attribution": { "type": "string", "description": "HPO, Orphanet attribution and version wording (THIRD_PARTY_LICENSES.md)." },
+    "mode": { "enum": ["A", "B"] },
+    "etl_version": { "type": "string" },
+    "phenotypes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hpo_id", "label", "synonyms", "lay", "gloss", "ic", "b", "depth", "n_children", "anc"],
+      "properties": {
+        "hpo_id": { "type": "array", "items": { "type": "string", "pattern": "^HP:\\d{7}$" } },
+        "label": { "type": "array", "items": { "type": "string" } },
+        "synonyms": { "type": "array", "items": { "type": "string" }, "description": "Exact synonyms, pipe-joined." },
+        "lay": { "type": "array", "items": { "type": "string" }, "description": "Layperson synonyms, pipe-joined; empty string when none." },
+        "gloss": { "type": "array", "items": { "type": "string" } },
+        "ic": { "type": "array", "items": { "type": "number" } },
+        "b": { "type": "array", "items": { "type": "number" } },
+        "depth": { "type": "array", "items": { "type": "integer" } },
+        "n_children": { "type": "array", "items": { "type": "integer" } },
+        "anc": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "description": "Reflexive ancestors." }
+      }
+    },
+    "is_a": {
+      "type": "object", "additionalProperties": false, "required": ["child", "parent"],
+      "properties": { "child": { "type": "array", "items": { "type": "string" } }, "parent": { "type": "array", "items": { "type": "string" } } }
+    },
+    "diseases": {
+      "type": "object", "additionalProperties": false, "required": ["canonical_id", "name"],
+      "properties": { "canonical_id": { "type": "array", "items": { "type": "string" } }, "name": { "type": "array", "items": { "type": "string" } } }
+    },
+    "has_phenotype": {
+      "type": "object", "additionalProperties": false, "required": ["disease", "hpo_id", "freq", "freq_imputed"],
+      "properties": {
+        "disease": { "type": "array", "items": { "type": "string" } },
+        "hpo_id": { "type": "array", "items": { "type": "string" } },
+        "freq": { "type": "array", "items": { "type": "number", "minimum": 0.005, "maximum": 0.995 } },
+        "freq_imputed": { "type": "array", "items": { "type": "boolean" } }
+      }
+    },
+    "excludes": {
+      "type": "object", "additionalProperties": false, "required": ["disease", "hpo_id"],
+      "properties": { "disease": { "type": "array", "items": { "type": "string" } }, "hpo_id": { "type": "array", "items": { "type": "string" } } }
+    },
+    "genes": {
+      "type": "object", "additionalProperties": false, "required": ["ncbi_gene_id", "symbol"],
+      "properties": { "ncbi_gene_id": { "type": "array", "items": { "type": "string" } }, "symbol": { "type": "array", "items": { "type": "string" } } }
+    },
+    "associated_gene": {
+      "type": "object", "additionalProperties": false, "required": ["disease", "ncbi_gene_id", "assoc_type"],
+      "properties": {
+        "disease": { "type": "array", "items": { "type": "string" } },
+        "ncbi_gene_id": { "type": "array", "items": { "type": "string" } },
+        "assoc_type": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
