@@ -1,0 +1,15 @@
+# URL prefixes permitted in built apps/web/dist (licence/attribution links, namespace URIs).
+# One prefix per line; '#' starts a comment.
+https://hpo.jax.org/
+https://www.orphadata.com
+https://www.orphadata.org
+https://www.orpha.net
+https://orpha.net
+https://creativecommons.org/
+https://github.com/AbarnaaSree/phenotrace
+http://www.w3.org/2000/svg
+http://www.w3.org/1999/xlink
+http://www.w3.org/1999/xhtml
+http://www.w3.org/1998/Math/MathML
+http://www.w3.org/XML/1998/namespace
+https://react.dev/errors
