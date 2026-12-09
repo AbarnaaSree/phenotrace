@@ -12,6 +12,8 @@ interface Props {
   observedCount: number;
   deltas?: Map<string, RowDelta>;
   onWhy?: (diseaseId: string) => void;
+  /** The disease the source paper reported for the loaded published case. */
+  reportedId?: string | null;
 }
 
 function DeltaText({ d }: { d: RowDelta | undefined }) {
@@ -21,7 +23,7 @@ function DeltaText({ d }: { d: RowDelta | undefined }) {
   return <span className={`delta ${d.move > 0 ? 'up' : 'down'}`}>{d.move > 0 ? `up ${d.move}` : `down ${-d.move}`}</span>;
 }
 
-export function ResultsTable({ rank, observedCount, deltas, onWhy }: Props) {
+export function ResultsTable({ rank, observedCount, deltas, onWhy, reportedId }: Props) {
   const best = rank.diseases[0];
   if (!best || best.score < NO_STRONG_MATCH_THRESHOLD) {
     return (
@@ -55,6 +57,7 @@ export function ResultsTable({ rank, observedCount, deltas, onWhy }: Props) {
                 <div>
                   <strong>{d.name}</strong> <span className="mono muted">{d.id}</span>
                   {tie && <span className="pill" style={{ marginLeft: 8 }}>{tie}</span>}
+                  {d.id === reportedId && <span className="pill teal" style={{ marginLeft: 8 }} data-testid="reported">disease reported in the paper</span>}
                 </div>
                 <div className="scorebar" aria-hidden><span style={{ transform: `scaleX(${Math.max(0.02, d.weight)})`, width: '100%' }} /></div>
                 <div className="resmeta">

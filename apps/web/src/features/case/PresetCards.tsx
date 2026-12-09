@@ -11,7 +11,17 @@ export interface Preset {
   citation: string;
 }
 
-export const PRESETS = presetsJson as Preset[];
+/** Shown first: its top results match through IS_A hops and ruled-out penalties, so one click shows the whole graph walk. */
+const FEATURED = 'p2';
+
+export const PRESETS = [...(presetsJson as Preset[])].sort(
+  (a, b) => Number(b.preset_id === FEATURED) - Number(a.preset_id === FEATURED),
+);
+
+/** The disease the source paper reported for a loaded preset, or null for a hand-built case. */
+export function reportedDisease(presetId: string | null): string | null {
+  return PRESETS.find((p) => p.preset_id === presetId)?.target_id ?? null;
+}
 
 interface Props {
   ready: boolean;
@@ -37,6 +47,7 @@ export function PresetCards({ ready, activeId, onLoad }: Props) {
               >
                 <span className="title">{p.title}</span>
                 <span className="muted num">{findingsSummary(p.observed.length, p.excluded.length)}</span>
+                <span className="mono muted cite">{p.citation}</span>
               </button>
               {active && (
                 <button className="btn small" onClick={() => onLoad(p)}>Reset preset</button>

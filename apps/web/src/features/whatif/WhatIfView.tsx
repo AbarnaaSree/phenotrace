@@ -3,6 +3,7 @@ import { Check, GitBranch } from 'lucide-react';
 import type { PhenoApi } from '@contracts/worker-rpc';
 import { ContradictionBanner } from '../case/ContradictionBanner';
 import { FindingChips } from '../case/FindingChips';
+import { reportedDisease } from '../case/PresetCards';
 import { ResultsTable, type RowDelta } from '../case/ResultsTable';
 import { findingsSummary } from '../../state/format';
 import type { Workbench } from '../../state/workbench';
@@ -85,7 +86,8 @@ export function WhatIfView({ api, wb, ready }: Props) {
       <ContradictionBanner items={wb.contradictions} label={wb.label} />
       <div aria-live="polite">
         <span className="sr-only">{movedSummary(deltas, wb)}</span>
-        {wb.rank && <ResultsTable rank={wb.rank} observedCount={wb.obs.length} deltas={open ? deltas : undefined} onWhy={wb.openWhy} />}
+        {wb.rank && <ResultsTable rank={wb.rank} observedCount={wb.obs.length} deltas={open ? deltas : undefined} onWhy={wb.openWhy}
+          reportedId={reportedDisease(wb.presetId)} />}
       </div>
       {open && (
         <div className="row">

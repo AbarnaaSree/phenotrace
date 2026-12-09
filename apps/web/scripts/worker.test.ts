@@ -115,3 +115,13 @@ test('what-if flip rejects a term that is not in the source state', () => {
   assert.throws(() => engine.whatIfFlip('HP:0000365', 'excluded'), /not present/);
   assert.equal(engine.whatIfDiscard().identical, true);
 });
+
+test('plainLabel: layperson term, then a chip-length gloss, else the label (never a paragraph)', async () => {
+  const { plainLabel, MAX_GLOSS_LABEL } = await import('../src/worker/ranking.ts');
+  assert.equal(plainLabel({ label: 'Seizure', lay: 'Fits|Convulsions', gloss: 'x' }), 'Fits');
+  assert.equal(plainLabel({ label: 'Tremor', lay: null, gloss: 'Shaking' }), 'Shaking');
+  const long = 'Characteristic neurologic anomaly resulting from degeneration of dopamine-generating cells.';
+  assert.ok(long.length > MAX_GLOSS_LABEL);
+  assert.equal(plainLabel({ label: 'Parkinsonism', lay: null, gloss: long }), 'Parkinsonism');
+  assert.equal(plainLabel({ label: 'Ataxia', lay: '', gloss: '' }), 'Ataxia');
+});

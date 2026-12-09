@@ -4,6 +4,7 @@ import type { Explanation, ExplainLane, PhenoApi, RankResult } from '@contracts/
 import { CASE_ID } from '../../state/constants';
 import { plain, signed } from '../../state/format';
 import type { Workbench } from '../../state/workbench';
+import { PathGraph } from './PathGraph';
 
 function Lane({ lane, wb, disease, genes }: { lane: ExplainLane; wb: Workbench; disease: string; genes: string }) {
   const k = lane.path.length - 1;
@@ -39,7 +40,8 @@ interface Props {
 export function WhyView({ api, wb, rank, ready }: Props) {
   const [ex, setEx] = useState<Explanation | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const id = wb.whyDisease;
+  // With no explicit pick, explain the top-ranked disease instead of showing an empty page.
+  const id = wb.whyDisease ?? rank?.diseases[0]?.id ?? null;
   const { ensureTerms, noteQuery } = wb;
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export function WhyView({ api, wb, rank, ready }: Props) {
       if (!live) return;
       setEx(e);
       noteQuery('explain');
-      ensureTerms([...e.lanes.flatMap((l) => [l.obs, l.matched]), ...e.penalties.map((p) => p.excl)]);
+      ensureTerms([...e.lanes.flatMap((l) => [l.obs, l.matched, ...l.path]), ...e.penalties.map((p) => p.excl)]);
     }).catch((e: unknown) => live && setErr(e instanceof Error ? e.message : String(e)));
     return () => { live = false; };
   }, [api, id, ready, rank, ensureTerms, noteQuery]);
@@ -58,7 +60,7 @@ export function WhyView({ api, wb, rank, ready }: Props) {
     return (
       <div className="stack">
         <h2>Why this ranking</h2>
-        <p className="muted">Open a result on the Case step with its Why button to see how each finding adds to the score.</p>
+        <p className="muted">Load a published case or add findings on the Case step; this page then shows how each finding connects to a disease.</p>
         <button className="btn" onClick={() => wb.setStop('case')}>Go to Case</button>
       </div>
     );
@@ -78,6 +80,8 @@ export function WhyView({ api, wb, rank, ready }: Props) {
           <div className={`replay${ex.replayOk ? '' : ' bad'}`} data-testid="replay">
             <Check size={16} aria-hidden style={{ verticalAlign: -3 }} /> baseline {plain(ex.baseline)} + lanes {signed(laneSum)} + penalties {signed(penSum)} = score {plain(ex.score)} {ex.replayOk ? '✓' : '(does not add up)'}
           </div>
+          <PathGraph ex={ex} label={wb.label} disease={name} />
+          <h3>Per-finding contributions</h3>
           <section>
             {ex.lanes.length === 0 && <p className="muted">No finding matched this disease.</p>}
             {ex.lanes.map((l) => <Lane key={l.obs} lane={l} wb={wb} disease={name} genes={genes} />)}

@@ -6,7 +6,9 @@ export function BootPanel({ boot }: { boot: BootState }) {
   const { progress, totals, ready } = boot;
   const known = totals.phenotypes !== null && totals.diseases !== null;
   const text = ready
-    ? 'Ready. The graph is loaded in this browser.'
+    ? known
+      ? `Ready. ${totals.phenotypes!.toLocaleString('en-US')} HPO phenotype terms and ${totals.diseases!.toLocaleString('en-US')} Orphanet diseases are loaded into Relate (WebAssembly) in this tab. No server: ranking, explanations and what-if run offline.`
+      : 'Ready. The graph is loaded in this browser.'
     : known
       ? `Loading ${totals.phenotypes!.toLocaleString('en-US')} phenotype terms and ${totals.diseases!.toLocaleString('en-US')} diseases in this browser — no server`
       : 'Loading the phenotype graph in this browser — no server';

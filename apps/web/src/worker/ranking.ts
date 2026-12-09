@@ -16,12 +16,15 @@ export function pessimistic(scores: number[]): { rank: number[]; tie: number[] }
   return { rank: rounded.map((r) => atLeast.get(r) ?? 0), tie: rounded.map((r) => counts.get(r) ?? 0) };
 }
 
-/** Plain-English label shown first: lay[0], else gloss, else label (plan §2.1). */
+/** A definition longer than this is a sentence, not a chip label; the full gloss stays available as a tooltip. */
+export const MAX_GLOSS_LABEL = 48;
+
+/** Plain-English label shown first: lay[0], else a chip-length gloss, else label (plan §2.1). */
 export function plainLabel(t: { label: string; lay?: string | null; gloss?: string | null }): string {
   const lay = (t.lay ?? '').split('|')[0]?.trim();
   if (lay) return lay;
   const gloss = (t.gloss ?? '').trim();
-  return gloss || t.label;
+  return gloss && gloss.length <= MAX_GLOSS_LABEL ? gloss : t.label;
 }
 
 /** User text -> full-text query: up to six words, each as a prefix term ("long fingers" -> "long* fingers*"). */
