@@ -13,7 +13,7 @@ test('no ranking before ready, then ready is reached', async ({ page }) => {
 
   await waitReady(page);
   await expect(page.getByText('Ranking unlocks in a few seconds')).toHaveCount(0);
-  await expect(page.getByTestId('mode-pill')).toContainText(/Orphanet CC-BY · \d+ diseases/);
+  await expect(page.getByTestId('mode-pill')).toContainText(/Orphanet CC-BY · [\d,]+ diseases/);
   await expect(page.getByText('Research use only — not for diagnosis')).toBeVisible();
   await expect(page.getByTestId('net-count')).toContainText('Network since ready: 0');
   c.expectNone();

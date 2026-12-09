@@ -13,3 +13,7 @@ http://www.w3.org/1999/xhtml
 http://www.w3.org/1998/Math/MathML
 http://www.w3.org/XML/1998/namespace
 https://react.dev/errors
+# Inert string literals in the bundle, never fetched (CSP connect-src 'self' would block them anyway):
+https://reactjs.org/docs/error-decoder.html
+https://neo4j.com/docs/ontology-graph-spec/1.2.0/schema.json
+https://hpo.jax.org
