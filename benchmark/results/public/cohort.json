@@ -2,7 +2,7 @@
  "source": {
   "file": "all_phenopackets.zip",
   "sha256": "d0c70005bb09b87035087516252b6b539fbc0415be7c664b73c9cde7eedf205a",
-  "mapping": "OMIM -> Mondo -> Orphanet, skos:exactMatch only (mondo.sssom.tsv)"
+  "mapping": "packet disease ID -> Mondo -> Orphanet, skos:exactMatch only (mondo.sssom.tsv)"
  },
  "packets": 10377,
  "general_eligible": 9854,

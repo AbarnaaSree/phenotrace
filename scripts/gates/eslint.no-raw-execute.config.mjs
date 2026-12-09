@@ -9,7 +9,7 @@ const banned = ["execute", "executeScript"].flatMap((name) => [
 
 export default [
   {
-    files: ["apps/web/src/**/*.{ts,tsx}"],
+    files: ["apps/web/src/**/*.{ts,tsx}", "apps/web/scripts/**/*.ts"],
     languageOptions: {
       parser: tsParser,
       parserOptions: { ecmaFeatures: { jsx: true } },

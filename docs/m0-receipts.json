@@ -1,0 +1,88 @@
+{
+ "measured": "2026-12-09T18:28:52.886Z",
+ "browser": "Chrome 158.0.8127.108 headless",
+ "host": "darwin",
+ "M0-2 cold boot": {
+  "worker_ms_to_ready": 3788,
+  "wall_ms_goto_to_ready": 3834,
+  "warm": false,
+  "budget_ms": 8000,
+  "pass": true
+ },
+ "M0-1 opfs name": {
+  "stores": [
+   "pt_3_1_0_A_29525945"
+  ],
+  "pass": true
+ },
+ "M0-3 warm boot": {
+  "worker_ms_to_ready": 1598,
+  "warm": true,
+  "wall_ms_reload_to_first_rank": 1793,
+  "first_rank_ms": 160,
+  "budget_ms": 2500,
+  "pass": true
+ },
+ "M0-4 rank latency (RPC round trip, Query 2 over all candidates + display queries)": {
+  "typical": {
+   "measured": "second rank call per case (first call discarded)",
+   "n": 31,
+   "p50": 97,
+   "p95": 224,
+   "budget_p95_ms": 300,
+   "pass": true
+  },
+  "broad_ruled_out": {
+   "measured": "first rank call per case",
+   "n": 10,
+   "terms": [
+    "HP:0000365",
+    "HP:0001250",
+    "HP:0000252"
+   ],
+   "p50": 131,
+   "p95": 197,
+   "budget_p95_ms": 600,
+   "pass": true
+  }
+ },
+ "M0-5 what-if rollback": {
+  "ranking_changed_inside_tx": true,
+  "identical_after_discard": true,
+  "pass": true
+ },
+ "M0-6 poisoned tx recovery": {
+  "trigger": "error inside an open what-if transaction (statement errors: scripts/worker.test.ts)",
+  "error": "Error: ORPHA:0 has no witness for this case",
+  "handle_usable_after": true,
+  "pass": true
+ },
+ "M0-9 classify": {
+  "rank": "r",
+  "flip": "w",
+  "pass": true
+ },
+ "M0-8 full-text search": {
+  "seiz_top3": [
+   "HP:0001250",
+   "HP:0033349",
+   "HP:0032894"
+  ],
+  "warm_rpc_p95_ms": 4,
+  "budget_ms": 5,
+  "pass": true
+ },
+ "M0-7 second tab": {
+  "events": [
+   "secondaryTab",
+   "phase",
+   "ready"
+  ],
+  "in_memory_seed_ms": 3690,
+  "ranks": 10,
+  "pass": true
+ },
+ "M0-10/M0-13 offline": {
+  "see": "apps/web/e2e/offline.spec.ts (run by make e2e): offline reload reaches ready, 0 responses not from the service worker"
+ }
+}

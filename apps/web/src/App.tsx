@@ -15,6 +15,8 @@ import { useWorkbench } from './state/workbench';
 
 export function App() {
   const handle = useMemo(() => createApi(), []);
+  // M0 receipts (scripts/m0): `?m0` exposes the RPC handle to the measurement script. Same-origin only; no data leaves.
+  if (new URLSearchParams(location.search).has('m0')) (window as unknown as { __pt: typeof handle }).__pt = handle;
   const { api } = handle;
   const boot = useBoot(handle);
   const wb = useWorkbench(api);

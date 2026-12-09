@@ -138,7 +138,7 @@ def main() -> int:
     papers = collections.Counter((c["split"], c["paper"]) for c in cases)
     counts = {
         "source": {"file": "all_phenopackets.zip", "sha256": lock["sources"]["all_phenopackets.zip"]["sha256"],
-                   "mapping": "OMIM -> Mondo -> Orphanet, skos:exactMatch only (mondo.sssom.tsv)"},
+                   "mapping": "packet disease ID -> Mondo -> Orphanet, skos:exactMatch only (mondo.sssom.tsv)"},
         "packets": len(manifest),
         "general_eligible": sum(m["general_eligible"] for m in manifest),
         "mode_a_eligible": len(cases),

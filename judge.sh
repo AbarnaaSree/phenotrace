@@ -16,12 +16,14 @@ if [ ! -d apps/web/vendor/relate-wasm ]; then mkdir -p apps/web/vendor && cp -R 
 if (cd apps/web/vendor && shasum -a 256 -c ../../../vendor/SHA256SUMS >/dev/null 2>&1); then pass "1 apps/web/vendor copy verified"
 else bad "1 apps/web/vendor copy does not match"; fi
 
+skipped=""
 # 2-6) seed, ontology, presets, replay, what-if: the shipped worker code in Node
 if [ -f data/seed/seed-mode-a.json.gz ] || [ -f data/build/seed-mode-a.json.gz ]; then
   major=$(node -p 'process.versions.node.split(".")[0]')
   flag=""; [ "$major" -lt 23 ] && flag="--experimental-strip-types"
   (cd apps/web && node $flag --no-warnings scripts/judge.ts) || fail=1
 else
+  skipped=" (steps 2-6 SKIPPED: seed not committed, M0-12 open)"
   echo "SKIP  2-6 seed not committed (M0-12 open: HPO licence review). Run 'make data seed' to build it locally."
 fi
 
@@ -34,5 +36,5 @@ if [ "${1:-}" = "--web" ]; then
   (cd apps/web && npm run build >/dev/null && npx playwright test e2e/offline.spec.ts) && pass "web offline reload, 0 network" || bad "web offline run"
 fi
 
-echo "---- $(( $(date +%s) - start )) s, $([ $fail = 0 ] && echo ALL PASS || echo FAILURES)"
+echo "---- $(( $(date +%s) - start )) s, $([ $fail = 0 ] && echo "PASS$skipped" || echo FAILURES)"
 exit $fail

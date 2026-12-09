@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bootNode, ROOT } from './nodeEngine.ts';
 import { pessimistic } from '../src/worker/ranking.ts';
+import { rows } from '../src/worker/relateClient.ts';
 
 type Expected = { preset_id: string; target_id: string; target_rank: number; top3_tie_groups: string[][]; candidates: number };
 type Preset = { preset_id: string; observed: string[]; excluded: string[]; target_id: string };
@@ -13,7 +14,7 @@ const line = (ok: boolean, what: string) => {
 };
 
 const { engine, db, ms } = await bootNode();
-const n = (q: string) => (JSON.parse(db.execute(q, null, { readOnly: true })).rows[0] as { n: number }).n;
+const n = (q: string) => rows<{ n: number }>(db, q, null, { readOnly: true })[0].n;
 line(n('MATCH (d:Disease) RETURN count(d) AS n') > 4000, `2 seed Mode A in Node: ${Math.round(ms)} ms, ${n('MATCH (d:Disease) RETURN count(d) AS n')} diseases`);
 const onto = engine.ontology();
 line(onto.constraintsCreated > 0, `3 ontology applied: ${onto.constraintsCreated} constraints, ${onto.skipped.length} skipped (descriptive)`);
