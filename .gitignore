@@ -1,0 +1,17 @@
+# Upstream and derived data (licence rule 4; plan Phase 0)
+data/raw/
+data/build/
+data/*mode_b*
+benchmark/results/private/
+# Local photos of the source docs
+photos/
+# Tooling
+node_modules/
+dist/
+apps/web/vendor/
+test-results/
+playwright-report/
+.DS_Store
+__pycache__/
+*.pyc
+.env*
