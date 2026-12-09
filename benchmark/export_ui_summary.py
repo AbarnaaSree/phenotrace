@@ -31,7 +31,7 @@ def estimate(rows: list[dict], sysname: str, fn) -> dict:
         boots.append(sum(vals) / len(vals))
     boots.sort()
     est = sum(v for vs in by_paper.values() for v in vs) / len(rows)
-    return {"est": round(est, 4), "lo": round(boots[int(0.025 * stats.BOOT)], 4), "hi": round(boots[int(0.975 * stats.BOOT) - 1], 4)}
+    return {"est": round(est, 6), "lo": round(boots[int(0.025 * stats.BOOT)], 6), "hi": round(boots[int(0.975 * stats.BOOT) - 1], 6)}
 
 
 def main() -> int:

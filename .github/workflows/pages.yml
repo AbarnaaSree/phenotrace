@@ -1,0 +1,46 @@
+# GitHub Pages deploy of the hosted demo (plan D1, D13).
+# HELD: manual trigger only until the HPO licence review (M0-12) clears publishing the derived seed.
+name: pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      m0_12_cleared:
+        description: "Type 'yes' to confirm the HPO licence review (M0-12) allows publishing the seed"
+        required: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ inputs.m0_12_cleared == 'yes' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      PT_REQUIRE_SEED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: make bootstrap
+      - run: make data seed
+      - run: cd apps/web && npm run build
+      - run: python3 -I scripts/gates/offline_gate.py && python3 -I scripts/gates/license_gate.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

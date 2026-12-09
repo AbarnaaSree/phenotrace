@@ -1,0 +1,71 @@
+{
+ "split": "dev",
+ "exploratory": true,
+ "note": "Dev only, after the frozen Test run; does not change the pre-registered result.",
+ "A": {
+  "cases": 754,
+  "categories": {
+   "ruled-out penalties pushed the gold down": {
+    "n": 339,
+    "share": 0.4496
+   },
+   "hit at rank 1": {
+    "n": 193,
+    "share": 0.256
+   },
+   "other": {
+    "n": 131,
+    "share": 0.1737
+   },
+   "outranked by a disease with a much larger profile": {
+    "n": 84,
+    "share": 0.1114
+   },
+   "no exact term match; only ancestor/descendant matches": {
+    "n": 7,
+    "share": 0.0093
+   }
+  },
+  "ablation_without_ruled_out": {
+   "R@1_with": 0.256,
+   "R@1_without": 0.4045,
+   "cases_with_ruled_out": 697,
+   "median_ruled_out_terms": 9
+  }
+ },
+ "B": {
+  "cases": 754,
+  "categories": {
+   "ruled-out penalties pushed the gold down": {
+    "n": 346,
+    "share": 0.4589
+   },
+   "hit at rank 1": {
+    "n": 169,
+    "share": 0.2241
+   },
+   "other": {
+    "n": 130,
+    "share": 0.1724
+   },
+   "outranked by a disease with a much larger profile": {
+    "n": 79,
+    "share": 0.1048
+   },
+   "no exact term match; only ancestor/descendant matches": {
+    "n": 29,
+    "share": 0.0385
+   },
+   "gold has no witness (unranked)": {
+    "n": 1,
+    "share": 0.0013
+   }
+  },
+  "ablation_without_ruled_out": {
+   "R@1_with": 0.2241,
+   "R@1_without": 0.3753,
+   "cases_with_ruled_out": 697,
+   "median_ruled_out_terms": 9
+  }
+ }
+}
