@@ -1,0 +1,113 @@
+{
+ "status": "final",
+ "mode": "A",
+ "split": "test",
+ "regime": "B (synthetic coarsening, pre-registered primary)",
+ "n_cases": 2727,
+ "n_papers": 353,
+ "prereg_tag": "prereg-v1",
+ "verdict": "Pre-registered contrast R@1 PhenoTrace \u2212 B4: -8.7 points (95% CI -14.6 to -1.8): worse than B4.",
+ "systems": [
+  {
+   "id": "Ours",
+   "name": "PhenoTrace (Relate WASM)",
+   "n": 2727,
+   "r1": {
+    "est": 0.141547,
+    "lo": 0.093634,
+    "hi": 0.219733
+   },
+   "r5": {
+    "est": 0.282362,
+    "lo": 0.197376,
+    "hi": 0.404267
+   },
+   "r10": {
+    "est": 0.354969,
+    "lo": 0.255032,
+    "hi": 0.488372
+   },
+   "mrr10": {
+    "est": 0.202253,
+    "lo": 0.139143,
+    "hi": 0.297163
+   }
+  },
+  {
+   "id": "B1",
+   "name": "B1 exact-term overlap",
+   "n": 2727,
+   "r1": {
+    "est": 0.067107,
+    "lo": 0.044589,
+    "hi": 0.090756
+   },
+   "r5": {
+    "est": 0.209754,
+    "lo": 0.154789,
+    "hi": 0.259194
+   },
+   "r10": {
+    "est": 0.275028,
+    "lo": 0.213455,
+    "hi": 0.329476
+   },
+   "mrr10": {
+    "est": 0.127589,
+    "lo": 0.095479,
+    "hi": 0.157898
+   }
+  },
+  {
+   "id": "B3",
+   "name": "B3 BM25 (labels)",
+   "n": 2727,
+   "r1": {
+    "est": 0.214888,
+    "lo": 0.142462,
+    "hi": 0.282092
+   },
+   "r5": {
+    "est": 0.411074,
+    "lo": 0.314642,
+    "hi": 0.498226
+   },
+   "r10": {
+    "est": 0.521819,
+    "lo": 0.418356,
+    "hi": 0.606593
+   },
+   "mrr10": {
+    "est": 0.299597,
+    "lo": 0.219156,
+    "hi": 0.373353
+   }
+  },
+  {
+   "id": "B4",
+   "name": "B4 Resnik BMA",
+   "n": 2727,
+   "r1": {
+    "est": 0.228456,
+    "lo": 0.182106,
+    "hi": 0.276739
+   },
+   "r5": {
+    "est": 0.478915,
+    "lo": 0.387043,
+    "hi": 0.557078
+   },
+   "r10": {
+    "est": 0.591126,
+    "lo": 0.504198,
+    "hi": 0.665662
+   },
+   "mrr10": {
+    "est": 0.339758,
+    "lo": 0.280644,
+    "hi": 0.397112
+   }
+  }
+ ],
+ "d12_sentence": "Mode A is retrieval against Orphanet expert profiles on published case reports; we cannot rule out that curators used the same papers."
+}

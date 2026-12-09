@@ -1,0 +1,8 @@
+{
+ "B3": [
+  0.9,
+  0.5
+ ],
+ "selected_by": "Dev R@1 (pessimistic), both regimes",
+ "oracle_vs_wasm_dev_mismatches": 0
+}

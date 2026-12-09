@@ -1,0 +1,46 @@
+{
+ "selected": {
+  "gamma": 0.8,
+  "epsExcl": 1e-05
+ },
+ "grid": [
+  {
+   "gamma": 0.8,
+   "epsExcl": 0.001,
+   "dev_r1_hits": 362,
+   "n": 1508
+  },
+  {
+   "gamma": 0.8,
+   "epsExcl": 1e-05,
+   "dev_r1_hits": 362,
+   "n": 1508
+  },
+  {
+   "gamma": 0.9,
+   "epsExcl": 0.001,
+   "dev_r1_hits": 324,
+   "n": 1508
+  },
+  {
+   "gamma": 0.9,
+   "epsExcl": 1e-05,
+   "dev_r1_hits": 324,
+   "n": 1508
+  },
+  {
+   "gamma": 1.0,
+   "epsExcl": 0.001,
+   "dev_r1_hits": 286,
+   "n": 1508
+  },
+  {
+   "gamma": 1.0,
+   "epsExcl": 1e-05,
+   "dev_r1_hits": 286,
+   "n": 1508
+  }
+ ],
+ "selected_by": "Dev R@1 (pessimistic), both regimes; ties keep the plan default per parameter",
+ "f_missing": "no-op in Mode A (0 imputed frequencies)"
+}

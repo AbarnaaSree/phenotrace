@@ -8,7 +8,7 @@ Cypher's exact semantics, including the details §5 leaves implicit:
 - an exclusion hit is a witness, so a disease can rank on exclusion witnesses alone;
 - witness tie-break: exclusion first, then larger q, fewer hops, smaller HPO ID;
 - ruled-out F = max freq over annotations to e or any descendant of e (any depth);
-- display order = score desc, id asc; rank = pessimistic rank (D11) on scores rounded to 9 dp.
+- display order = score (rounded to 9 dp) desc, id asc; rank = pessimistic rank (D11) on scores rounded to 9 dp.
 
 CLI: python3 -I benchmark/oracle.py --case case.json [--seed path] [--all]
 case.json: {"observed": [...], "excluded": [...]} -> JSON on stdout.
@@ -24,7 +24,7 @@ import sys
 from collections import deque
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_PARAMS = {"epsMiss": 0.01, "epsExcl": 1e-5, "gamma": 0.9, "topK": 10, "topGenes": 5}
+DEFAULT_PARAMS = {"epsMiss": 0.01, "epsExcl": 1e-5, "gamma": 0.8, "topK": 10, "topGenes": 5}  # gamma: Dev-tuned (§5.8)
 MAX_UP, MAX_DOWN = 16, 3
 ROUND = 9
 
@@ -196,7 +196,7 @@ def rank_case(g: Graph, obs: list[str], excl: list[str], params: dict | None = N
         n = neg.get(d, 0.0)
         ranked.append({"id": d, "name": g.name[d], "score": baseline + pos[d] + n, "neg": n,
                        "witnesses": sorted(ws, key=lambda w: w["obs"])})
-    ranked.sort(key=lambda x: (-x["score"], x["id"]))
+    ranked.sort(key=lambda x: (-round(x["score"], ROUND), x["id"]))  # ties on 9 dp (D11), then id
     ranks, ties = pessimistic([x["score"] for x in ranked])
     for x, r, t in zip(ranked, ranks, ties):
         x["rank"], x["tie_size"] = r, t
@@ -209,7 +209,7 @@ def gene_rollup(g: Graph, ranked: list[dict], top: int) -> list[dict]:
     for x in ranked:  # already score desc, id asc: first hit per gene is its top disease
         for sym in g.genes_of.get(x["id"], []):
             best.setdefault(sym, {"symbol": sym, "score": x["score"], "via": x["id"]})
-    return sorted(best.values(), key=lambda v: (-v["score"], v["symbol"]))[:top]
+    return sorted(best.values(), key=lambda v: (-round(v["score"], ROUND), v["symbol"]))[:top]
 
 
 def tie_groups(ranked: list[dict], k: int = 10) -> list[list[str]]:

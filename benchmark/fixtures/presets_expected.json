@@ -1,0 +1,104 @@
+[
+ {
+  "preset_id": "p1",
+  "target_id": "ORPHA:306674",
+  "target_rank": 2,
+  "top3_tie_groups": [
+   [
+    "ORPHA:99750"
+   ],
+   [
+    "ORPHA:306674"
+   ],
+   [
+    "ORPHA:199351"
+   ]
+  ],
+  "candidates": 966
+ },
+ {
+  "preset_id": "p2",
+  "target_id": "ORPHA:245",
+  "target_rank": 2,
+  "top3_tie_groups": [
+   [
+    "ORPHA:280"
+   ],
+   [
+    "ORPHA:245"
+   ],
+   [
+    "ORPHA:353277"
+   ]
+  ],
+  "candidates": 1753
+ },
+ {
+  "preset_id": "p3",
+  "target_id": "ORPHA:2590",
+  "target_rank": 3,
+  "top3_tie_groups": [
+   [
+    "ORPHA:2589"
+   ],
+   [
+    "ORPHA:636"
+   ],
+   [
+    "ORPHA:2590"
+   ]
+  ],
+  "candidates": 1899
+ },
+ {
+  "preset_id": "p4",
+  "target_id": "ORPHA:300751",
+  "target_rank": 3,
+  "top3_tie_groups": [
+   [
+    "ORPHA:217622"
+   ],
+   [
+    "ORPHA:91131"
+   ],
+   [
+    "ORPHA:300751"
+   ]
+  ],
+  "candidates": 691
+ },
+ {
+  "preset_id": "p5",
+  "target_id": "ORPHA:392",
+  "target_rank": 3,
+  "top3_tie_groups": [
+   [
+    "ORPHA:3103"
+   ],
+   [
+    "ORPHA:3312"
+   ],
+   [
+    "ORPHA:392"
+   ]
+  ],
+  "candidates": 760
+ },
+ {
+  "preset_id": "p6",
+  "target_id": "ORPHA:1573",
+  "target_rank": 2,
+  "top3_tie_groups": [
+   [
+    "ORPHA:123"
+   ],
+   [
+    "ORPHA:1573"
+   ],
+   [
+    "ORPHA:1897"
+   ]
+  ],
+  "candidates": 782
+ }
+]

@@ -1,0 +1,55 @@
+.case-grid { display: grid; grid-template-columns: minmax(320px, 400px) 1fr; gap: 20px; align-items: start; }
+.stack > * + * { margin-top: 12px; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.card {
+  text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  display: grid; gap: 2px; min-height: 70px; transition: transform 120ms ease;
+}
+.card[aria-pressed='true'] { border-color: var(--teal); background: var(--teal-bg); }
+.card .title { font-weight: 600; font-size: 13px; }
+
+.search input { width: 100%; padding: 8px 10px; border: 1px solid var(--ink); border-radius: 6px; font: inherit; }
+.hits { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; }
+.hit { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.hit:last-child { border-bottom: 0; }
+.hit .txt { margin-right: auto; min-width: 0; }
+.hit .txt > div:first-child { font-weight: 600; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; }
+.chipwrap { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid; overflow: hidden; }
+.chipwrap.obs { border-color: var(--teal); background: var(--teal-bg); color: #08544f; }
+.chipwrap.excl { border-color: var(--crimson); background: var(--crimson-bg); color: #7d0d2c; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 4px 10px; border: 0; background: transparent; font-weight: 550; transition: transform 120ms ease; }
+.chip.x { padding: 4px 8px 4px 4px; }
+
+.results { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.resrow { display: grid; grid-template-columns: 56px 1fr 84px; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); min-height: 64px; }
+.resrow:last-child { border-bottom: 0; }
+.rankcell { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.scorebar { height: 6px; border-radius: 3px; background: #e3e9ec; margin: 4px 0; overflow: hidden; }
+.scorebar > span { display: block; height: 100%; background: var(--teal); transform-origin: left; }
+.resmeta { font-size: 12px; color: var(--muted); }
+.delta { font-size: 12px; font-weight: 600; }
+.delta.up { color: var(--teal); }
+.delta.down { color: var(--crimson); }
+.resrow.moved { animation: nudge 200ms ease-out; }
+@keyframes nudge { from { transform: translateY(calc(var(--d, 1) * 10px)); opacity: 0.55; } to { transform: none; opacity: 1; } }
+
+.genestrip { display: flex; flex-wrap: wrap; gap: 6px; }
+.gene { padding: 3px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; background: var(--bg); }
+
+.lane { display: flex; align-items: stretch; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.lane.excl-lane .node.disease { border-color: var(--crimson); }
+.node { flex: 1 1 0; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; background: var(--bg); }
+.node b { display: block; font-size: 13px; }
+.node.crimson { border-color: var(--crimson); background: var(--crimson-bg); color: #7d0d2c; }
+.node.teal { border-color: var(--teal); background: var(--teal-bg); }
+.arrow { align-self: center; color: var(--muted); flex: none; }
+.hopchip { flex: none; align-self: center; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ink); font-size: 12px; font-family: var(--mono); background: var(--bg); }
+.hopchip.crimson { border-color: var(--crimson); color: var(--crimson); background: var(--crimson-bg); }
+.contrib { flex: none; align-self: center; width: 64px; text-align: right; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.contrib.neg { color: var(--crimson); }
+.replay { padding: 10px 14px; border: 1px solid var(--teal); border-radius: 6px; background: var(--teal-bg); font-variant-numeric: tabular-nums; }
+.replay.bad { border-color: var(--crimson); background: var(--crimson-bg); }
+
+@media (max-width: 1100px) { .case-grid { grid-template-columns: 1fr; } }
