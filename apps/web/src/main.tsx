@@ -17,16 +17,8 @@ createRoot(document.getElementById('root')!).render(
 void document.fonts.load('14px "Inter Variable"');
 void document.fonts.load('600 12px "JetBrains Mono Variable"');
 
-// Offline support: the Engine owner ships sw.js. Register only when it is actually served,
-// so a missing file never logs a console error.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  const url = './sw.js';
-  void fetch(url, { method: 'HEAD' })
-    .then((r) => {
-      if (r.ok && (r.headers.get('content-type') ?? '').includes('javascript')) {
-        return navigator.serviceWorker.register(url);
-      }
-      return undefined;
-    })
-    .catch(() => undefined);
+// Offline support (plan §3.2a, D13). sw.js ships with every build. Register only when no worker controls the
+// page yet: the browser re-checks a registered sw.js itself, and an offline re-register would log an error.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWorker.controller) {
+  void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
 }

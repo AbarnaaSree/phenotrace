@@ -1,0 +1,29 @@
+{
+ "source": {
+  "file": "all_phenopackets.zip",
+  "sha256": "d0c70005bb09b87035087516252b6b539fbc0415be7c664b73c9cde7eedf205a",
+  "mapping": "OMIM -> Mondo -> Orphanet, skos:exactMatch only (mondo.sssom.tsv)"
+ },
+ "packets": 10377,
+ "general_eligible": 9854,
+ "mode_a_eligible": 3481,
+ "mode_a_fraction_of_general": 0.3533,
+ "mode_a_by_split": {
+  "dev": 754,
+  "test": 2727
+ },
+ "mode_a_papers_by_split": {
+  "dev": 145,
+  "test": 353
+ },
+ "mode_a_cases_paper_cited_in_hpoa": 1913,
+ "mode_a_cases_with_gold_gene": 3412,
+ "present_terms_dropped_not_in_hpo_release": 17,
+ "reasons": {
+  "Orphanet gold absent from the Mode A seed": 1119,
+  "eligible (Mode A)": 3481,
+  "fewer than 2 present terms": 523,
+  "gold has no exact Orphanet mapping": 5043,
+  "gold maps to several Orphanet diseases": 211
+ }
+}

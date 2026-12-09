@@ -24,7 +24,7 @@ import sys
 from collections import deque
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_PARAMS = {"epsMiss": 0.01, "epsExcl": 1e-5, "gamma": 0.9, "topK": 10, "topGenes": 5}
+DEFAULT_PARAMS = {"epsMiss": 0.01, "epsExcl": 1e-5, "gamma": 0.8, "topK": 10, "topGenes": 5}  # gamma: Dev-tuned (§5.8)
 MAX_UP, MAX_DOWN = 16, 3
 ROUND = 9
 

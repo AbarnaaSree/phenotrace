@@ -19,8 +19,8 @@ import { byScore, fnv1a, pessimistic, plainLabel, rerankSearch, searchQuery } fr
 
 export type QueryTexts = Record<QueryName | 'flip_back' | 'penalties' | 'baseline', string>;
 
-/** Query 2 parameters (plan §4.1). topK is set per call. */
-export const PARAMS = { epsMiss: 0.01, epsExcl: 1e-5, gamma: 0.9, topGenes: 5 } as const;
+/** Query 2 parameters (plan §4.1); gamma = 0.8 chosen on Dev only (plan §5.8, benchmark/tuning_ours.json). */
+export const PARAMS = { epsMiss: 0.01, epsExcl: 1e-5, gamma: 0.8, topGenes: 5 } as const;
 /** Large enough to return every candidate, so ranks and tie groups are exact (D11). */
 export const ALL = 100000;
 const SHOWN = 10;
