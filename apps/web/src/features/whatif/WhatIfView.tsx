@@ -69,14 +69,17 @@ export function WhatIfView({ api, wb, ready }: Props) {
       {open && (
         <div className="banner teal" role="status" data-testid="tx-banner">
           <strong>Relate transaction open · nothing saved yet</strong>
-          <span className="pill" title="Result of db.classify on the flip query">classify: {badge ?? '...'}</span>
+          <span className="pill" title="Relate db.classify on the flip query: it writes, so it runs inside this transaction">classify: {badge ?? '...'}</span>
+          <span className="grow" />
+          <button className="btn danger" onClick={() => void wb.discardWhatIf()}>Discard (rollback)</button>
+          <button className="btn" onClick={() => void wb.keepWhatIf()}>Keep (commit)</button>
         </div>
       )}
       {result && !open && (
         <div className={`banner ${result.identical ? 'teal' : 'crimson'}`} role="status" data-testid="identical">
           <Check size={16} aria-hidden />
           <span>
-            {result.identical ? 'identical ✓' : 'not identical'} · {findingsSummary(result.after.observed, result.after.excluded)} · ranking digest{' '}
+            <strong>Rolled back.</strong> Stored case {result.identical ? 'identical ✓' : 'not identical'} · {findingsSummary(result.after.observed, result.after.excluded)} · ranking digest{' '}
             <span className="mono">{result.after.rankingHash}</span> {result.identical ? 'matches' : 'differs from'} <span className="mono">{result.before.rankingHash}</span> before
           </span>
         </div>
@@ -89,12 +92,6 @@ export function WhatIfView({ api, wb, ready }: Props) {
         {wb.rank && <ResultsTable rank={wb.rank} observedCount={wb.obs.length} deltas={open ? deltas : undefined} onWhy={wb.openWhy}
           reportedId={reportedDisease(wb.presetId)} />}
       </div>
-      {open && (
-        <div className="row">
-          <button className="btn danger" onClick={() => void wb.discardWhatIf()}>Discard (rollback)</button>
-          <button className="btn" onClick={() => void wb.keepWhatIf()}>Keep (commit)</button>
-        </div>
-      )}
     </div>
   );
 }

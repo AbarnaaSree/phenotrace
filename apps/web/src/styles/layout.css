@@ -57,3 +57,8 @@
 }
 .net .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px var(--teal-bg); }
 .drawer details summary { cursor: pointer; margin-top: 4px; }
+.bootpanel.ready { padding-block: 8px; min-height: 0; }
+.bootpanel.ready .bar { display: none; }
+.grow { flex: 1; }
+.drawer pre { white-space: pre; overflow-x: auto; }
+.ruo { font-size: 12px; }

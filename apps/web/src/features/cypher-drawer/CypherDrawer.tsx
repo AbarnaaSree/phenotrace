@@ -21,7 +21,7 @@ export function CypherDrawer({ api, last, onClose }: Props) {
     let live = true;
     api.cypher(last).then(async (q) => {
       const c = await api.classify(q);
-      if (live) { setText(q); setCls(c); }
+      if (live) { setText(q.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')); setCls(c); }
     }).catch(() => undefined);
     return () => { live = false; };
   }, [api, last]);
@@ -34,7 +34,7 @@ export function CypherDrawer({ api, last, onClose }: Props) {
       </div>
       <div className="row">
         <span className="muted">Last query: <span className="mono">{last ?? 'none yet'}</span></span>
-        {cls && <span className="pill">classify: {cls.queryType}</span>}
+        {cls && <span className="pill" title="Relate db.classify result">classify: {cls.queryType} · {cls.queryType === 'r' ? 'read-only' : 'writes'}</span>}
       </div>
       <pre>{text || 'Run a query (load a preset) to see its Cypher here.'}</pre>
       <h3>Ontology constraints</h3>

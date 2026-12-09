@@ -3,9 +3,9 @@ import { signed } from '../../state/format';
 
 /** The connected context behind one score: each finding walks its IS_A path to the disease annotation it matched. */
 
-const COL = { finding: 0, via1: 236, via2: 404, matched: 584, disease: 900 } as const;
+const COL = { finding: 0, via1: 240, via2: 430, matched: 620, disease: 920 } as const;
 const NODE_W = 196;
-const VIA_W = 140;
+const VIA_W = 132;
 const NODE_H = 40;
 const ROW = 58;
 const TOP = 34;
@@ -60,7 +60,7 @@ export function layoutGraph(ex: Explanation, label: (id: HpoId) => string): Grap
     const via = hops === 0 ? (excluded ? 'excluded in profile' : 'same term') : isa;
     edges.push({ key: `e${i}-m`, d: curve(lastX, cy, COL.matched, cy), kind: hops === 0 ? 'same' : 'isa', width: 1.5, label: via, lx: (lastX + COL.matched) / 2 - 20, ly: cy - 6 });
     const freq = lane.freq !== null && !excluded ? ` · ${Math.round(lane.freq * 100)}%` : '';
-    nodes.push({ key: `m${i}`, x: COL.matched, y, label: `${label(lane.matched)}${freq}`, title: `${label(lane.matched)} (${lane.matched})`, kind: excluded ? 'excluded' : 'matched' });
+    nodes.push({ key: `m${i}`, x: COL.matched, y, label: `${clip(label(lane.matched), freq ? 19 : 25)}${freq}`, title: `${label(lane.matched)} (${lane.matched})`, kind: excluded ? 'excluded' : 'matched' });
     edges.push({
       key: `s${i}`, d: curve(COL.matched + NODE_W, cy, dx, dy), kind: lane.delta < 0 ? 'penalty' : 'score', width: weight(lane.delta),
       label: signed(lane.delta), lx: COL.matched + NODE_W + 6, ly: cy - 7,
@@ -72,7 +72,7 @@ export function layoutGraph(ex: Explanation, label: (id: HpoId) => string): Grap
     const cy = y + NODE_H / 2;
     nodes.push({ key: `p${k}`, x: COL.finding, y, label: label(p.excl), title: `Ruled out: ${label(p.excl)} (${p.excl})`, kind: 'excluded' });
     edges.push({ key: `pm${k}`, d: curve(COL.finding + NODE_W, cy, COL.matched, cy), kind: 'penalty', width: 1.5, label: 'ruled out in this case', lx: COL.finding + NODE_W + 40, ly: cy - 6 });
-    nodes.push({ key: `pq${k}`, x: COL.matched, y, label: 'Expected by the profile', title: `The disease profile lists ${label(p.excl)} or a more specific term`, kind: 'expected' });
+    nodes.push({ key: `pq${k}`, x: COL.matched, y, label: `${clip(label(p.excl), 14)} · expected`, title: `The disease profile lists ${label(p.excl)} or a more specific term`, kind: 'expected' });
     edges.push({
       key: `pe${k}`, d: curve(COL.matched + NODE_W, cy, dx, dy), kind: 'penalty', width: weight(p.pen),
       label: signed(p.pen), lx: COL.matched + NODE_W + 6, ly: cy - 7,
@@ -86,16 +86,23 @@ interface Props { ex: Explanation; label: (id: HpoId) => string; disease: string
 
 export function PathGraph({ ex, label, disease }: Props) {
   const g = layoutGraph(ex, label);
-  const viaHops = ex.lanes.filter((l) => l.path.length > 1).length;
-  const n = ex.lanes.length;
+  const support = ex.lanes.filter((l) => l.dir !== 'disease_excludes');
+  const viaHops = support.filter((l) => l.path.length > 1).length;
+  const n = support.length;
   return (
     <figure className="pgraph" data-testid="path-graph">
       <figcaption className="muted">
         {n} finding{n === 1 ? '' : 's'} connect to this disease
         {viaHops ? `, ${viaHops} of them through the HPO IS_A hierarchy` : ''}
         {ex.penalties.length ? `; ${ex.penalties.length} ruled-out finding${ex.penalties.length === 1 ? '' : 's'} count against it` : ''}.
-        Every edge is a Relate traversal; hover a node for its HPO ID.
+        Every edge is a Relate traversal; the list below gives the same paths as text.
       </figcaption>
+      <div className="pg-legend" aria-hidden>
+        <span><i className="sw score" />supports the disease</span>
+        <span><i className="sw penalty" />counts against it</span>
+        <span><i className="sw isa" />IS_A hop in the HPO ontology</span>
+        <span>edge width = size of the contribution</span>
+      </div>
       <svg viewBox={`-4 0 ${COL.disease + DISEASE_W + 8} ${g.height}`} role="img" aria-label={`Graph of how each finding connects to ${disease}`}>
         <text x={COL.finding} y={16} className="pg-col">Finding</text>
         <text x={COL.via1} y={16} className="pg-col">IS_A path in HPO</text>
@@ -111,7 +118,7 @@ export function PathGraph({ ex, label, disease }: Props) {
           <g key={nd.key} className={`pg-node ${nd.kind}`} style={{ animationDelay: `${i * 40}ms` }}>
             <title>{nd.title}</title>
             <rect x={nd.x} y={nd.y} width={small(nd.kind) ? VIA_W : NODE_W} height={small(nd.kind) ? NODE_H - 8 : NODE_H} rx={small(nd.kind) ? 16 : 6} />
-            <text x={nd.x + 10} y={nd.y + (small(nd.kind) ? 20 : 24)}>{clip(nd.label, small(nd.kind) ? 18 : 27)}</text>
+            <text x={nd.x + 10} y={nd.y + (small(nd.kind) ? 20 : 24)}>{clip(nd.label, small(nd.kind) ? 17 : 25)}</text>
           </g>
         ))}
         <g className="pg-node disease">

@@ -87,3 +87,10 @@
 .pg-elabel.same { fill: #08544f; }
 .pg-node.expected rect { fill: var(--bg); stroke: var(--crimson); stroke-dasharray: 4 3; }
 .pg-node.expected text { fill: #7d0d2c; font-weight: 550; }
+.pg-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--muted); margin: 2px 0 4px; }
+.pg-legend .sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.pg-legend .sw.score { background: var(--teal); }
+.pg-legend .sw.penalty { background: var(--crimson); }
+.pg-legend .sw.isa { background: #5b6fb8; }
+@media (prefers-reduced-motion: reduce) { .pg-node { animation: none; } }
+.chipwrap { border-radius: 14px; } .chip { text-align: left; }

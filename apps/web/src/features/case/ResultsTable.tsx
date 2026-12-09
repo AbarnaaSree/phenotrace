@@ -50,7 +50,7 @@ export function ResultsTable({ rank, observedCount, deltas, onWhy, reportedId }:
               data-tied={d.tieSize > 1}
             >
               <div>
-                <div className="rankcell" data-testid="rank">{rankLabel(d.rank, d.tieSize)}</div>
+                <div className="rankcell" data-testid="rank" title={d.tieSize > 1 ? `Tied with ${d.tieSize - 1} other: tied diseases all take the lowest rank of the group, so none is shown above another` : undefined}>{rankLabel(d.rank, d.tieSize)}</div>
                 <DeltaText d={delta} />
               </div>
               <div>
