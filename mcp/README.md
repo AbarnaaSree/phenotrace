@@ -12,7 +12,8 @@ the leaders, and test it inside a Relate transaction that is always rolled back.
 
 ## Prerequisites
 
-- Node 22.6 or newer (the server runs TypeScript directly; no build step, no SDK dependency).
+- Node 22.6 or newer (the server runs TypeScript directly with `--experimental-strip-types`; no build step, no SDK
+  dependency).
 - A built seed: `make bootstrap data seed`.
 
 ## Connect Claude Code
@@ -41,7 +42,7 @@ Point the client at a stdio server whose command is `node` and whose argument is
 ```json
 {
   "mcpServers": {
-    "phenotrace": { "command": "node", "args": ["/absolute/path/to/phenotrace/mcp/server.ts"] }
+    "phenotrace": { "command": "node", "args": ["--experimental-strip-types", "/absolute/path/to/phenotrace/mcp/server.ts"] }
   }
 }
 ```
@@ -53,9 +54,12 @@ Point the client at a stdio server whose command is `node` and whose argument is
 | `search_phenotypes` | Maps words to HPO terms | Full-text index over labels, synonyms and layperson terms |
 | `rank_diseases` | Ranks diseases; returns contradictions instead when a ruled-out term is an ancestor of a present one | Cypher over `IS_A` ancestors and `HAS_PHENOTYPE` |
 | `explain_score` | Per-finding `IS_A` path, contribution and penalties, with a replay check | Path traversal |
-| `findings_to_check` | Annotated findings whose frequency differs most between the leaders | Read-only Cypher |
+| `findings_to_check` | Per leading disease, the annotated findings that would raise it over the others | Read-only Cypher |
 | `what_if` | Flips findings, re-ranks, rolls back, returns both ranking hashes | `begin` / `rollback` transaction |
-| `graph_query` | Any read-only Cypher, capped at 50 rows | `classify` refuses anything that is not a read |
+| `graph_query` | Any read-only Cypher; at most 50 rows and 1.5 s | `classify` refuses anything that is not a read |
+
+The server also offers one prompt, `work_case` (in Claude Code: `/mcp__phenotrace__work_case`), which asks the agent
+to work a case through the graph and name the one finding that would change the order.
 
 ## Verify
 
@@ -66,4 +70,4 @@ make test-mcp
 The test starts the server over stdio and drives it as a client: it lists the tools, calls every tool, checks that
 `what_if` leaves an identical ranking hash, and checks that a write through `graph_query` is refused.
 
-A recorded agent run (Claude Code, headless) is in [the agent transcript](../docs/agent/transcript.md).
+A recorded two-turn agent run (Claude Code, headless) is in [the agent transcript](../docs/agent/transcript.md).

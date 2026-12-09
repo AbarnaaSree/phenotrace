@@ -72,13 +72,16 @@ back.
 
 ```bash
 make mcp        # stdio MCP server; Claude Code picks it up from .mcp.json in the repository root
-make test-mcp   # drives the server as a client: every tool, rollback proof, write refusal
+make test-mcp   # drives the server as a client: every tool, the work_case prompt, rollback, write refusal
 ```
 
-In [a recorded run](docs/agent/transcript.md), Claude Code received only plain words from the featured published
-case. It found that one unreported finding (head size) decides whether Wolf-Hirschhorn or Nager syndrome leads, and
-proved both directions with rolled-back what-ifs. Nager syndrome is the disease the source paper reported. Setup and
-the tool list are in [the MCP guide](mcp/README.md).
+In [a recorded two-turn run](docs/agent/transcript.md), Claude Code got the featured published case in plain words
+and no list of steps. It chose 19 tool calls: mapped the words to HPO, ranked, read the `IS_A` paths behind the top
+two scores, asked the graph which findings would raise each leader, and tested the two strongest in rolled-back
+what-ifs. It then asked one question (is the upper jaw described?). Told that the report does not say, it kept the
+finding out of both lists ("not mentioned is not the same as ruled out") and called the case an unresolved near-tie.
+One case is an illustration, not evidence of accuracy; the benchmark above is. Setup and the tool list are in
+[the MCP guide](mcp/README.md).
 
 ## How the score works
 

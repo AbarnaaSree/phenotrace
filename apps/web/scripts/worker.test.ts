@@ -26,6 +26,8 @@ test('search finds seizure and layperson synonyms', () => {
   // inflected words still match: "downslanting" -> Downslanted palpebral fissures, not "Red eye"
   assert.equal(engine.search('downslanting eyes')[0]?.hpo_id, 'HP:0000494');
   assert.ok(engine.search('seizures').slice(0, 3).some((h) => h.hpo_id === 'HP:0001250'));
+  // plural queries still reach the exact/prefix tiers through the stemmed form
+  assert.ok(engine.search('cleft palates').slice(0, 2).some((h) => h.hpo_id === 'HP:0000175'));
   assert.ok(engine.search('long fingers').slice(0, 3).some((h) => h.hpo_id === 'HP:0100807' || h.hpo_id === 'HP:0001166'));
 });
 

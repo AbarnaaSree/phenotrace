@@ -62,7 +62,7 @@ ci: gates test-pipeline test-worker test-mcp parity e2e
 	./judge.sh
 
 mcp:  ## run the PhenoTrace MCP server on stdio (needs make seed); see mcp/README.md
-	node mcp/server.ts
+	node --experimental-strip-types mcp/server.ts
 
 test-mcp:  ## drive the MCP server over stdio like a client: every tool, write refusal, error results
 	node --test mcp/server.test.ts

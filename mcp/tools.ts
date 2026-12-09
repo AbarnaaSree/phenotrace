@@ -4,7 +4,7 @@ import type { RankResult } from '../contracts/worker-rpc.ts';
 
 type Json = Record<string, unknown>;
 export type Handlers = Record<string, (args: Json) => Json>;
-export type ReadCypher = (q: string, p: object | null) => Json[];
+export type ReadCypher = (q: string, p: object | null, o?: { limitRows?: number }) => Json[];
 
 const CASE = 'mcp';
 const HPO = /^HP:\d{7}$/;
@@ -41,11 +41,11 @@ export const TOOLS = [
   },
   {
     name: 'findings_to_check',
-    description: 'Suggest findings that would best separate the leading diseases: annotated phenotypes not yet in the case '
-      + 'whose frequency differs most between them (a heuristic for the next question to ask, not a score).',
+    description: 'For each leading disease, the annotated findings not yet in the case that are most frequent in that '
+      + 'disease and least frequent in the others: findings that would change the order if present (a heuristic, not a score).',
     inputSchema: {
       type: 'object',
-      properties: { ...caseProps, disease_ids: { type: 'array', items: { type: 'string' }, maxItems: 5, description: 'Defaults to the top 3.' } },
+      properties: { ...caseProps, disease_ids: { type: 'array', items: { type: 'string', pattern: '^ORPHA:\\d+$' }, minItems: 2, maxItems: 5, description: 'Defaults to the top 3.' } },
       required: ['observed'],
     },
     annotations: { readOnlyHint: true },
@@ -53,7 +53,8 @@ export const TOOLS = [
   {
     name: 'what_if',
     description: 'Flip findings that are already in the case between present and ruled out, inside a Relate write '
-      + 'transaction; re-rank; then roll back. To test a finding that is not in the case yet, put it in observed or '
+      + 'transaction that is always rolled back (nothing is stored, hence read-only overall); '
+      + 're-rank; then roll back. To test a finding that is not in the case yet, put it in observed or '
       + 'excluded and flip it to the other side. Returns before/after rankings and ranking hashes proving the stored '
       + 'case is identical after the rollback.',
     inputSchema: {
@@ -74,7 +75,8 @@ export const TOOLS = [
     description: 'Run a read-only Cypher query on the graph (Relate classify must report a read; writes are refused). '
       + 'Schema: (:Phenotype {hpo_id,label,lay,ic,depth})-[:IS_A]->(:Phenotype); '
       + '(:Disease {canonical_id,name})-[:HAS_PHENOTYPE {freq}]->(:Phenotype); (:Disease)-[:EXCLUDES]->(:Phenotype); '
-      + '(:Disease)-[:ASSOCIATED_GENE {assoc_type}]->(:Gene {symbol}). Results are capped at 50 rows.',
+      + '(:Disease)-[:ASSOCIATED_GENE {assoc_type}]->(:Gene {symbol}). At most 50 rows and a 1.5 s time limit: '
+      + 'add your own LIMIT and filter early.',
     inputSchema: { type: 'object', properties: { cypher: { type: 'string', maxLength: 2000 }, params: { type: 'object' } }, required: ['cypher'] },
     annotations: { readOnlyHint: true },
   },
@@ -86,6 +88,12 @@ function hpoList(v: unknown, field: string): string[] {
   const bad = v.find((x) => typeof x !== 'string' || !HPO.test(x));
   if (bad !== undefined) throw new Error(`${field}: not an HPO ID: ${String(bad)}`);
   return [...new Set(v as string[])];
+}
+
+function text(v: unknown, field: string, max: number): string {
+  if (typeof v !== 'string' || !v.trim()) throw new Error(`${field} must be a non-empty string`);
+  if (v.length > max) throw new Error(`${field} is longer than ${max} characters`);
+  return v;
 }
 
 function orpha(v: unknown): string {
@@ -110,6 +118,10 @@ export function makeHandlers(engine: Engine, read: ReadCypher): Handlers {
     const obs = hpoList(a.observed, 'observed');
     const excl = hpoList(a.excluded, 'excluded');
     if (obs.length === 0) throw new Error('observed needs at least one HPO ID');
+    // The set-case query matches existing terms only: refuse unknown IDs instead of ranking on fewer findings.
+    const known = new Set(engine.terms([...obs, ...excl]).map((t) => t.hpo_id));
+    const unknown = [...obs, ...excl].filter((id) => !known.has(id));
+    if (unknown.length) throw new Error(`Unknown HPO ID(s): ${unknown.join(', ')}. Use search_phenotypes to find valid IDs.`);
     engine.setCase(CASE, obs, excl);
     return { obs, excl };
   };
@@ -128,8 +140,14 @@ export function makeHandlers(engine: Engine, read: ReadCypher): Handlers {
     const { obs, excl } = load(a);
     const bad = contradictions();
     if (bad) return bad;
-    const given = Array.isArray(a.disease_ids) ? (a.disease_ids as unknown[]).slice(0, 5).map(orpha) : null;
-    const leaders = given ?? engine.rank(CASE).diseases.slice(0, 3).map((d) => d.id);
+    let leaders: string[];
+    if (a.disease_ids === undefined) {
+      leaders = engine.rank(CASE).diseases.slice(0, 3).map((d) => d.id);
+    } else {
+      if (!Array.isArray(a.disease_ids)) throw new Error('disease_ids must be an array of 2 to 5 Orphanet IDs');
+      leaders = [...new Set((a.disease_ids as unknown[]).map(orpha))];
+      if (leaders.length < 2 || leaders.length > 5) throw new Error('disease_ids needs 2 to 5 distinct Orphanet IDs');
+    }
     const annotated = read(
       `MATCH (d:Disease)-[h:HAS_PHENOTYPE]->(p:Phenotype) WHERE d.canonical_id IN $ids
        RETURN d.canonical_id AS d, d.name AS name, p.hpo_id AS id, h.freq AS freq`,
@@ -143,20 +161,29 @@ export function makeHandlers(engine: Engine, read: ReadCypher): Handlers {
       m.set(r.d, Math.max(m.get(r.d) ?? 0, r.freq));
       byTerm.set(r.id, m);
     }
-    const scored = [...byTerm.entries()].map(([id, m]) => {
-      const f = leaders.map((d) => m.get(d) ?? 0);
-      const hi = Math.max(...f);
-      return { id, spread: hi - Math.min(...f), favours: leaders[f.indexOf(hi)], freqs: f };
-    }).sort((x, y) => y.spread - x.spread || x.id.localeCompare(y.id)).slice(0, 8);
-    const names = label(scored.map((s) => s.id));
+    // Per leader: findings most frequent in it and least frequent in the others (margin over the best other),
+    // so every leader gets its own discriminators instead of one disease taking every slot.
+    const perLeader = leaders.map((d) => {
+      const picks = [...byTerm.entries()].map(([id, m]) => {
+        const mine = m.get(d) ?? 0;
+        const others = Math.max(0, ...leaders.filter((o) => o !== d).map((o) => m.get(o) ?? 0));
+        return { id, margin: mine - others, freqs: leaders.map((o) => m.get(o) ?? 0) };
+      }).filter((x) => x.margin > 0).sort((x, y) => y.margin - x.margin || x.id.localeCompare(y.id)).slice(0, 3);
+      return { d, picks };
+    });
+    const names = label(perLeader.flatMap((x) => x.picks.map((p) => p.id)));
     const dname = new Map(annotated.map((r) => [r.d, r.name]));
     return {
       leaders: leaders.map((d) => ({ id: d, name: dname.get(d) ?? d })),
-      suggestions: scored.map((s) => ({
-        hpo_id: s.id, finding: names.get(s.id) ?? s.id, favours: dname.get(s.favours) ?? s.favours,
-        frequency_by_disease: Object.fromEntries(leaders.map((d, i) => [d, s.freqs[i]])),
+      would_raise: perLeader.map(({ d, picks }) => ({
+        disease: dname.get(d) ?? d,
+        findings: picks.map((p) => ({
+          hpo_id: p.id, finding: names.get(p.id) ?? p.id, margin: Number(p.margin.toFixed(3)),
+          frequency_by_disease: Object.fromEntries(leaders.map((o, i) => [o, p.freqs[i]])),
+        })),
       })),
-      note: 'Annotation frequencies from Orphanet profiles; 0 means not annotated. A heuristic for what to check next.',
+      note: 'Annotation frequencies from Orphanet profiles; 0 means not annotated. A heuristic for which finding would '
+        + 'change the order if checked, not a score. Test one with what_if.',
     };
   };
 
@@ -164,31 +191,42 @@ export function makeHandlers(engine: Engine, read: ReadCypher): Handlers {
     load(a);
     const bad = contradictions();
     if (bad) return bad;
-    const flips = Array.isArray(a.flips) ? (a.flips as Json[]).slice(0, 10) : [];
-    if (!flips.length) throw new Error('flips needs at least one {hpo_id, to}');
+    if (!Array.isArray(a.flips) || a.flips.length === 0 || a.flips.length > 10) throw new Error('flips needs 1 to 10 {hpo_id, to} items');
+    const flips = (a.flips as unknown[]).map((f, i) => {
+      const o = (f ?? {}) as Json;
+      if (typeof o.hpo_id !== 'string' || !HPO.test(o.hpo_id)) throw new Error(`flips[${i}].hpo_id must be an HPO ID`);
+      if (o.to !== 'observed' && o.to !== 'excluded') throw new Error(`flips[${i}].to must be "observed" or "excluded"`);
+      return { hpo_id: o.hpo_id, to: o.to as 'observed' | 'excluded' };
+    });
     const before = engine.rank(CASE);
     engine.whatIfBegin(CASE);
-    let after: RankResult;
+    let after: RankResult | null = null;
+    let inside: Json | null = null;
     try {
-      for (const f of flips) engine.whatIfFlip(String(f.hpo_id), f.to === 'excluded' ? 'excluded' : 'observed');
-      after = engine.rank(CASE);
+      for (const f of flips) engine.whatIfFlip(f.hpo_id, f.to);
+      inside = contradictions(); // a flip can make a ruled-out term an ancestor of a present one
+      if (!inside) after = engine.rank(CASE);
     } catch (e) {
-      engine.whatIfDiscard();
+      // Engine.guard has usually rolled back already; close the transaction only if it is still open.
+      if (engine.whatIfOpen) {
+        try { engine.whatIfDiscard(); } catch { /* the original error is the useful one */ }
+      }
       throw e;
     }
     const proof = engine.whatIfDiscard();
-    const was = new Map(before.diseases.map((d) => [d.id, d.rank]));
+    if (inside) return { ...inside, rolled_back: true, case_identical_after_rollback: proof.identical };
+    const was = new Map(before.diseases.map((d) => [d.id, d.tieSize > 1 ? `=${d.rank}` : String(d.rank)]));
     return {
       before: summarize(before, 5),
-      after: summarize(after, 10).map((d) => ({ ...d, was: was.get(String(d.id)) ?? '>10' })),
+      after: summarize(after as RankResult, 10).map((d) => ({ ...d, was: was.get(String(d.id)) ?? 'not in top 10' })),
       rolled_back: true, case_identical_after_rollback: proof.identical,
-      ranking_hash_before: proof.before.rankingHash, ranking_hash_after: proof.after.rankingHash,
+      ranking_hash_before: proof.before.rankingHash, ranking_hash_after_rollback: proof.after.rankingHash,
     };
   };
 
   return {
     search_phenotypes: (a) => ({
-      hits: engine.search(String(a.text ?? '').slice(0, 80)).slice(0, 10).map((h) => ({ hpo_id: h.hpo_id, label: h.label, plain: h.plain })),
+      hits: engine.search(text(a.text, 'text', 80)).slice(0, 10).map((h) => ({ hpo_id: h.hpo_id, label: h.label, plain: h.plain })),
     }),
     rank_diseases: (a) => {
       load(a);
@@ -219,11 +257,16 @@ export function makeHandlers(engine: Engine, read: ReadCypher): Handlers {
     findings_to_check: findingsToCheck,
     what_if: whatIf,
     graph_query: (a) => {
-      const q = String(a.cypher ?? '');
-      if (!q.trim()) throw new Error('cypher is required');
-      const p = a.params && typeof a.params === 'object' ? (a.params as object) : null;
-      const out = read(q, p);
-      return { rows: out.slice(0, 50), truncated: out.length > 50 };
+      const q = text(a.cypher, 'cypher', 2000);
+      if (a.params !== undefined && (a.params === null || typeof a.params !== 'object' || Array.isArray(a.params))) {
+        throw new Error('params must be an object');
+      }
+      const out = read(q, (a.params as object | undefined) ?? null, { limitRows: 51 });
+      const rows = out.slice(0, 50);
+      // Keep the reply small for the agent's context: drop rows past ~32 KB of JSON.
+      let size = 0;
+      const kept = rows.filter((r) => (size += JSON.stringify(r).length) <= 32_000);
+      return { rows: kept, truncated: out.length > 50 || kept.length < rows.length };
     },
   };
 }

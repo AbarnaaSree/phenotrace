@@ -69,13 +69,16 @@ export function rerankSearch<
 >(text: string, hits: T[], limit = 10): T[] {
   const words = queryWords(text);
   const q = (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).join(' ');
+  const qs = words.join(' '); // stemmed form, so "eyes" still reaches the exact and prefix tiers of "Eye ..." labels
   const norm = (s: string) => (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).join(' ');
   const key = (h: T): number[] => {
     const label = norm(h.label);
     const alt = [...(h.lay ?? '').split('|'), ...(h.synonyms ?? '').split('|')].map(norm).filter(Boolean);
     const vocab = [label, ...alt].join(' ').split(' ');
     const all = words.every((w) => vocab.some((v) => v.startsWith(w))) ? 1 : 0;
-    const tier = label === q ? 4 : alt.includes(q) ? 3 : label.startsWith(q) ? 2 : alt.some((a) => a.startsWith(q)) ? 1 : 0;
+    const exact = label === q || label === qs;
+    const tier = exact ? 4 : alt.includes(q) || alt.includes(qs) ? 3
+      : label.startsWith(q) || label.startsWith(qs) ? 2 : alt.some((a) => a.startsWith(q) || a.startsWith(qs)) ? 1 : 0;
     return [-all, -tier, h.label.length, -h.score];
   };
   const keyed = hits.map((h) => ({ h, k: key(h) }));
