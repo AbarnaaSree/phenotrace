@@ -1,0 +1,40 @@
+{
+  "_comment": "Pinned upstream inputs (plan Phase 0 item 3). fetch_data.py refuses any size or SHA-256 mismatch. Files land in data/raw/ (gitignored, never committed).",
+  "sources": {
+    "hp.json": {
+      "url": "https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2026-09-01/hp.json",
+      "sha256": "a7b3a012e7b4007a35a7cf8da35f2373b54cc16907f80d13d62470d31f833501",
+      "bytes": 21915519,
+      "version": "2026-09-01",
+      "licence": "HPO licence (https://hpo.jax.org/license)"
+    },
+    "phenotype.hpoa": {
+      "url": "https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2026-09-01/phenotype.hpoa",
+      "sha256": "e89aa39c8f97bf5a52c5d160f9250a603681d630ade8ec2679d84ac5aece1f72",
+      "bytes": 35816037,
+      "version": "2026-09-02",
+      "licence": "HPO licence; Orphanet rows CC BY 4.0"
+    },
+    "genes_to_disease.txt": {
+      "url": "https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2026-09-01/genes_to_disease.txt",
+      "sha256": "7937a1b92779dc8614e39ace623b443c7c71dd15e4de11d5e52b14e331ab5978",
+      "bytes": 1492039,
+      "version": "2026-09-01",
+      "licence": "HPO licence; Orphanet rows CC BY 4.0"
+    },
+    "mondo.sssom.tsv": {
+      "url": "https://raw.githubusercontent.com/monarch-initiative/mondo/v2026-09-01/src/ontology/mappings/mondo.sssom.tsv",
+      "sha256": "317ac4bf93be1deff4406b4d7d18bb730ead3c4f5c7c814f75d24be7f6ef302f",
+      "bytes": 13113756,
+      "version": "v2026-09-01",
+      "licence": "CC BY 4.0 (benchmark gold-label mapping only)"
+    },
+    "all_phenopackets.zip": {
+      "url": "https://github.com/monarch-initiative/phenopacket-store/releases/download/0.1.27/all_phenopackets.zip",
+      "sha256": "d0c70005bb09b87035087516252b6b539fbc0415be7c664b73c9cde7eedf205a",
+      "bytes": 19431098,
+      "version": "0.1.27",
+      "licence": "BSD-3-Clause (benchmark cohort only)"
+    }
+  }
+}

@@ -1,0 +1,72 @@
+schema: https://neo4j.com/docs/ontology-graph-spec/1.2.0/schema.json
+version: "1"
+id: phenotrace
+name: PhenoTrace rare-disease phenotype graph
+description: >-
+  HPO phenotype terms and their IS_A hierarchy, canonical rare diseases with frequency-weighted phenotype
+  annotations and explicit exclusions, their associated genes (not causal; plan D14), and research case profiles.
+nodes:
+  Phenotype:
+    label: Phenotype
+    description: An active Human Phenotype Ontology term.
+    aliases: [HPO term, clinical feature, sign, symptom]
+    reference: https://hpo.jax.org
+    properties:
+      hpo_id: {type: STRING, key: true, pattern: '^HP:\d{7}$'}
+      label: {type: STRING, must_exist: true}
+      synonyms: {type: STRING}
+      lay: {type: STRING, description: Pipe-joined HPO layperson synonyms}
+      gloss: {type: STRING, description: First sentence of the HPO definition}
+      ic: {type: FLOAT, must_exist: true, description: "-ln(max(|D(h)|,1)/N_D), unclamped"}
+      b: {type: FLOAT, must_exist: true, description: "clamp(|D(h)|/N_D, 0.005, 0.995)"}
+      depth: {type: INTEGER, must_exist: true, description: Shortest IS_A hops from HP:0000001}
+      n_children: {type: INTEGER, must_exist: true}
+  Disease:
+    label: Disease
+    description: An Orphanet rare disease (canonical ID ORPHA:*, Orphanet name; plan D15).
+    aliases: [condition, disorder, syndrome]
+    properties:
+      canonical_id: {type: STRING, key: true}
+      name: {type: STRING, must_exist: true}
+      source_ids: {type: STRING}
+  Gene:
+    label: Gene
+    properties:
+      ncbi_gene_id: {type: STRING, key: true}
+      symbol: {type: STRING, must_exist: true}
+  Case:
+    label: Case
+    description: A research case profile (published phenopacket vignette or a user sandbox). Never PHI.
+    properties:
+      case_id: {type: STRING, key: true}
+relationships:
+  IS_A:
+    type: IS_A
+    from: {node: Phenotype}
+    to: {node: Phenotype}
+  HAS_PHENOTYPE:
+    type: HAS_PHENOTYPE
+    from: {node: Disease}
+    to: {node: Phenotype}
+    properties:
+      freq: {type: FLOAT, must_exist: true}
+      freq_imputed: {type: BOOLEAN, must_exist: true}
+  EXCLUDES_PHENOTYPE:
+    type: EXCLUDES_PHENOTYPE
+    from: {node: Disease}
+    to: {node: Phenotype}
+  ASSOCIATED_GENE:
+    type: ASSOCIATED_GENE
+    aliases: [associated gene]
+    from: {node: Disease}
+    to: {node: Gene}
+    properties:
+      assoc_type: {type: STRING, must_exist: true, description: Orphanet association type as published (UNKNOWN in genes_to_disease.txt)}
+  OBSERVED:
+    type: OBSERVED
+    from: {node: Case}
+    to: {node: Phenotype}
+  EXCLUDED:
+    type: EXCLUDED
+    from: {node: Case}
+    to: {node: Phenotype}
