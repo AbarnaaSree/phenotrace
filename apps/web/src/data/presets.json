@@ -1,0 +1,8 @@
+[
+  { "preset_id": "p1", "title": "Long digits, lens and valve findings", "observed": ["HP:0000009", "HP:0000012", "HP:0000015", "HP:0000018"], "excluded": ["HP:0000027"], "target_id": "ORPHA:9004", "target_gene": "EXG4", "citation": "Placeholder (mock data)" },
+  { "preset_id": "p2", "title": "Focal seizures, tremor and delays", "observed": ["HP:0000004", "HP:0000007", "HP:0000038", "HP:0000039"], "excluded": [], "target_id": "ORPHA:9002", "target_gene": "EXG2", "citation": "Placeholder (mock data)" },
+  { "preset_id": "p3", "title": "Weak, floppy muscles with delays", "observed": ["HP:0000031", "HP:0000032", "HP:0000038", "HP:0000037"], "excluded": [], "target_id": "ORPHA:9010", "target_gene": "EXG11", "citation": "Placeholder (mock data)" },
+  { "preset_id": "p4", "title": "Hearing loss with pigment changes", "observed": ["HP:0000027", "HP:0000022", "HP:0000019"], "excluded": ["HP:0000016"], "target_id": "ORPHA:9008", "target_gene": "EXG8", "citation": "Placeholder (mock data)" },
+  { "preset_id": "p5", "title": "Kidney cysts and vision", "observed": ["HP:0000029", "HP:0000028", "HP:0000016"], "excluded": [], "target_id": "ORPHA:9009", "target_gene": "EXG9", "citation": "Placeholder (mock data)" },
+  { "preset_id": "p6", "title": "Broad early findings (tie demo)", "observed": ["HP:0000002", "HP:0000036"], "excluded": [], "target_id": "ORPHA:9016", "target_gene": "EXG17", "citation": "Placeholder (mock data)" }
+]

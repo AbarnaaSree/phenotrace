@@ -1,0 +1,51 @@
+import { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import type { ClassifyResult, OntologyInfo, PhenoApi, QueryName } from '@contracts/worker-rpc';
+
+interface Props {
+  api: PhenoApi;
+  last: QueryName | null;
+  onClose: () => void;
+}
+
+export function CypherDrawer({ api, last, onClose }: Props) {
+  const [text, setText] = useState('');
+  const [cls, setCls] = useState<ClassifyResult | null>(null);
+  const [onto, setOnto] = useState<OntologyInfo | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => closeRef.current?.focus(), []);
+  useEffect(() => { void api.ontology().then(setOnto).catch(() => setOnto(null)); }, [api]);
+  useEffect(() => {
+    if (!last) return;
+    let live = true;
+    api.cypher(last).then(async (q) => {
+      const c = await api.classify(q);
+      if (live) { setText(q); setCls(c); }
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [api, last]);
+
+  return (
+    <aside className="drawer" aria-label="Cypher drawer" data-testid="cypher-drawer">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h2>Cypher</h2>
+        <button ref={closeRef} className="btn small" onClick={onClose} aria-label="Close Cypher drawer"><X size={14} aria-hidden /> Close</button>
+      </div>
+      <div className="row">
+        <span className="muted">Last query: <span className="mono">{last ?? 'none yet'}</span></span>
+        {cls && <span className="pill">classify: {cls.queryType}</span>}
+      </div>
+      <pre>{text || 'Run a query (load a preset) to see its Cypher here.'}</pre>
+      <h3>Ontology constraints</h3>
+      {onto ? (
+        <div style={{ display: 'grid', gap: 6 }}>
+          <div>{onto.constraintsCreated} constraints created</div>
+          {onto.skipped.map((s) => (
+            <div key={s.element} className="muted"><span className="mono">{s.element}</span>: stored, not enforced ({s.kind})</div>
+          ))}
+        </div>
+      ) : <span className="muted">Loading...</span>}
+    </aside>
+  );
+}
