@@ -66,6 +66,15 @@ def bootstrap_diff(rows: list[dict], a: str, b: str) -> dict:
             "resamples": BOOT, "clusters": len(papers), "seed": BOOT_SEED}
 
 
+def verdict(p: dict) -> str:
+    lo, hi = p["ci95"]
+    if lo > 0:
+        return "improvement over B4"
+    if hi < 0:
+        return "worse than B4"
+    return "no evidence of improvement over B4"
+
+
 def pct(x: float) -> str:
     return f"{100 * x:.1f}%"
 
@@ -92,6 +101,7 @@ def main() -> int:
         }
     rb = [x for x in rows if x["regime"] == "B"]
     summary["primary"] = bootstrap_diff(rb, "Ours", "B4")
+    summary["primary"]["verdict"] = verdict(summary["primary"])
     summary["secondary"] = [bootstrap_diff([x for x in rows if x["regime"] == reg], "Ours", s)
                             for reg in ("A", "B") for s in ("B1", "B3", "B4") if not (reg == "B" and s == "B4")]
     for sec, reg in zip(summary["secondary"], ["A", "A", "A", "B", "B"]):
@@ -135,7 +145,8 @@ def render(s: dict) -> str:
     lines += ["## Primary contrast (pre-registered)", "",
               f"{p['contrast']}, Regime B: {100 * p['point']:+.1f} points "
               f"(paper-clustered bootstrap 95% CI {100 * p['ci95'][0]:+.1f} to {100 * p['ci95'][1]:+.1f}; "
-              f"{p['resamples']} resamples over {p['clusters']} papers).", "", "## Secondary contrasts", "",
+              f"{p['resamples']} resamples over {p['clusters']} papers).", "", f"Verdict (pre-registered rule): **{verdict(p)}**", "",
+              "## Secondary contrasts", "",
               "| Regime | Contrast | Point | 95% CI |", "|---|---|---|---|"]
     for x in s["secondary"]:
         lines.append(f"| {x['regime']} | {x['contrast']} | {100 * x['point']:+.1f} | "
