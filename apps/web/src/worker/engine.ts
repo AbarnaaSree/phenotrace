@@ -61,6 +61,10 @@ export class Engine {
   search(text: string): SearchHit[] {
     const q = searchQuery(text);
     if (!q) return [];
+    return this.guard(() => this.searchRows(text, q));
+  }
+
+  private searchRows(text: string, q: string): SearchHit[] {
     const hits = rows<TermRow & { synonyms: string | null; score: number }>(this.db, this.q.search, { q }, { readOnly: true });
     return rerankSearch(text, hits).map((r) => ({
       hpo_id: r.hpo_id, label: r.label, gloss: r.gloss ?? '', score: r.score, plain: plainLabel(r),
@@ -69,13 +73,13 @@ export class Engine {
 
   terms(ids: string[]): TermInfo[] {
     const clean = ids.filter((id) => HPO_ID.test(id));
-    return rows<TermRow & { depth: number }>(
+    return this.guard(() => rows<TermRow & { depth: number }>(
       this.db,
       `MATCH (p:Phenotype) WHERE p.hpo_id IN $ids
 RETURN p.hpo_id AS hpo_id, p.label AS label, p.lay AS lay, p.gloss AS gloss, p.depth AS depth ORDER BY hpo_id`,
       { ids: clean },
       { readOnly: true },
-    ).map((r) => ({ hpo_id: r.hpo_id, label: r.label, gloss: r.gloss ?? '', depth: r.depth, plain: plainLabel(r) }));
+    ).map((r) => ({ hpo_id: r.hpo_id, label: r.label, gloss: r.gloss ?? '', depth: r.depth, plain: plainLabel(r) })));
   }
 
   setCase(caseId: string, obs: string[], excl: string[]): void {
@@ -87,12 +91,12 @@ RETURN p.hpo_id AS hpo_id, p.label AS label, p.lay AS lay, p.gloss AS gloss, p.d
   }
 
   getCase(caseId: string): { obs: string[]; excl: string[] } {
-    const r = rows<{ t: string; h: string }>(
+    const r = this.guard(() => rows<{ t: string; h: string }>(
       this.db,
       'MATCH (:Case {case_id: $caseId})-[r:OBSERVED|EXCLUDED]->(p:Phenotype) RETURN type(r) AS t, p.hpo_id AS h ORDER BY h',
       { caseId },
       { readOnly: true },
-    );
+    ));
     return { obs: r.filter((x) => x.t === 'OBSERVED').map((x) => x.h), excl: r.filter((x) => x.t === 'EXCLUDED').map((x) => x.h) };
   }
 
@@ -100,9 +104,14 @@ RETURN p.hpo_id AS hpo_id, p.label AS label, p.lay AS lay, p.gloss AS gloss, p.d
     return this.guard(() => rows<Contradiction>(this.db, this.q.contradictions, { caseId }, { readOnly: true }));
   }
 
-  /** Query 2 over every candidate (exact ranks), cached per case until the case changes. */
+  /** Query 2 over every candidate (exact ranks). A contradictory case is not ranked (plan §5.2). */
   fullRank(caseId: string): FullRank {
     return this.guard(() => {
+      if (rows(this.db, this.q.contradictions, { caseId }, { readOnly: true }).length) {
+        const empty: FullRank = { candidates: 0, diseases: [], genes: [] };
+        this.cache.set(caseId, empty);
+        return empty;
+      }
       const raw = rows<FullRank>(this.db, this.q.rank, { ...PARAMS, caseId, topK: ALL, topGenes: ALL }, { readOnly: true })[0];
       const r: FullRank = {
         candidates: raw.candidates,
@@ -115,7 +124,9 @@ RETURN p.hpo_id AS hpo_id, p.label AS label, p.lay AS lay, p.gloss AS gloss, p.d
   }
 
   baseline(caseId: string): number {
-    return rows<{ baseline: number }>(this.db, this.q.baseline, { caseId, epsMiss: PARAMS.epsMiss }, { readOnly: true })[0].baseline;
+    return this.guard(
+      () => rows<{ baseline: number }>(this.db, this.q.baseline, { caseId, epsMiss: PARAMS.epsMiss }, { readOnly: true })[0].baseline,
+    );
   }
 
   rank(caseId: string): RankResult {
@@ -148,13 +159,13 @@ RETURN p.hpo_id AS hpo_id, p.label AS label, p.lay AS lay, p.gloss AS gloss, p.d
   }
 
   private diseaseGenes(ids: string[]): Map<string, string[]> {
-    const r = rows<{ id: string; genes: string[] }>(
+    const r = this.guard(() => rows<{ id: string; genes: string[] }>(
       this.db,
       `MATCH (d:Disease)-[:ASSOCIATED_GENE]->(g:Gene) WHERE d.canonical_id IN $ids
 WITH d.canonical_id AS id, g.symbol AS s ORDER BY s RETURN id, collect(s) AS genes`,
       { ids },
       { readOnly: true },
-    );
+    ));
     return new Map(r.map((x) => [x.id, x.genes]));
   }
 
@@ -199,15 +210,20 @@ WITH d.canonical_id AS id, g.symbol AS s ORDER BY s RETURN id, collect(s) AS gen
   whatIfFlip(hpoId: string, to: 'observed' | 'excluded'): void {
     const tx = this.requireTx();
     if (!HPO_ID.test(hpoId)) throw new Error(`Not an HPO ID: ${hpoId}`);
+    if (to !== 'observed' && to !== 'excluded') throw new Error(`Unknown flip target: ${String(to)}`);
+    const c = this.getCase(tx.caseId);
+    if (!(to === 'excluded' ? c.obs : c.excl).includes(hpoId)) {
+      throw new Error(`${hpoId} is not ${to === 'excluded' ? 'present' : 'ruled out'} in this case`);
+    }
     this.guard(() => rows(this.db, to === 'excluded' ? this.q.flip : this.q.flip_back, { caseId: tx.caseId, hpoId }));
     this.cache.delete(tx.caseId);
   }
 
   whatIfDiscard(): WhatIfDiscardResult {
     const tx = this.requireTx();
-    this.db.rollback();
-    this.tx = null;
+    this.tx = null; // leave what-if even if rollback throws (the handle then reports dead/trap)
     this.cache.delete(tx.caseId);
+    this.db.rollback();
     const after = this.digest(tx.caseId);
     const identical = after.observed === tx.before.observed && after.excluded === tx.before.excluded
       && after.rankingHash === tx.before.rankingHash;
@@ -216,9 +232,18 @@ WITH d.canonical_id AS id, g.symbol AS s ORDER BY s RETURN id, collect(s) AS gen
 
   whatIfKeep(): void {
     const tx = this.requireTx();
-    this.db.commit();
     this.tx = null;
     this.cache.delete(tx.caseId);
+    try {
+      this.db.commit();
+    } catch (e) {
+      try {
+        this.db.rollback();
+      } catch {
+        // already rolled back or trapped
+      }
+      throw new WhatIfAborted(e instanceof Error ? e.message : String(e));
+    }
   }
 
   classify(name: string): { queryType: string } {

@@ -28,6 +28,17 @@ export function seedPath(): string {
   throw new Error('no seed: run make seed');
 }
 
+/** A fresh, empty in-memory handle over the same WASM (for store-lifecycle tests). */
+export async function newDb(): Promise<RelateHandle> {
+  const m = await import(W + 'relate.js');
+  m.initSync({ module: readFileSync(W + 'relate_bg.wasm') });
+  return new m.RelateDb(false, 'ontology', { maxTraversalDepth: 50 }) as RelateHandle;
+}
+
+export function loadSeed(): SeedJson {
+  return JSON.parse(gunzipSync(readFileSync(seedPath())).toString('utf8')) as SeedJson;
+}
+
 export async function bootNode(): Promise<{ engine: Engine; db: RelateHandle; ms: number }> {
   const m = await import(W + 'relate.js');
   m.initSync({ module: readFileSync(W + 'relate_bg.wasm') });

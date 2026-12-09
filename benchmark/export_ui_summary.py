@@ -36,6 +36,8 @@ def estimate(rows: list[dict], sysname: str, fn) -> dict:
 
 def main() -> int:
     summary = json.loads((stats.ROOT / "benchmark/results/public/summary.json").read_text(encoding="utf-8"))
+    if summary.get("split") != "test":
+        raise SystemExit("summary.json is not the Test split; refusing to publish it as final")
     rows = [x for x in recompute.rows_from_csv() if x["regime"] == "B"]
     systems = [{"id": s, "name": stats.NAMES[s], "n": len(rows), **{k: estimate(rows, s, fn) for k, fn in METRICS.items()}}
                for s in stats.SYSTEMS]

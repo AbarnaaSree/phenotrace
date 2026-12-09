@@ -1,9 +1,11 @@
 // Phase 3 exit gate: worker unit tests in Node against the vendored WASM (same code the browser runs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bootNode } from './nodeEngine.ts';
+import { bootNode, loadSeed, newDb, ROOT } from './nodeEngine.ts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { inTx, rows, RelateError, StatementTimeout } from '../src/worker/relateClient.ts';
-import { readSeedMeta } from '../src/worker/seed.ts';
+import { applyOntology, prepareStore, readSeedMeta, seedDb } from '../src/worker/seed.ts';
 import { WhatIfAborted } from '../src/worker/engine.ts';
 
 const { engine, db } = await bootNode();
@@ -81,4 +83,35 @@ test('ties: pessimistic rank, never #1 for a tied top group', () => {
 
 test('input validation rejects non-HPO IDs', () => {
   assert.throws(() => engine.setCase('t5', ["HP:1' OR 1=1"], []), /Not an HPO ID/);
+});
+
+test('interrupted first seed (TX 1 committed, no SeedMeta) is reset and reseeded', async () => {
+  const fresh = await newDb();
+  const yaml = readFileSync(join(ROOT, 'db/phenotrace.ontology.yaml'), 'utf8');
+  applyOntology(fresh, yaml);
+  rows(fresh, "CREATE (:Phenotype {hpo_id: 'HP:0001250', label: 'Seizure', ic: toFloat(1), b: toFloat(0.1), depth: 4, n_children: 0, anc: ['HP:0001250']})");
+  const p = prepareStore(fresh, 'abc');
+  assert.equal(p.warm, false);
+  const seed = loadSeed();
+  seedDb(fresh, seed, { yaml, dataHash: 'abc' });
+  assert.equal(prepareStore(fresh, 'abc').warm, true);
+  assert.equal(rows<{ n: number }>(fresh, "MATCH (p:Phenotype {hpo_id: 'HP:0001250'}) RETURN count(p) AS n")[0].n, 1);
+});
+
+test('a contradictory case is not ranked (plan 5.2)', () => {
+  engine.setCase('t6', ['HP:0001250'], []);
+  assert.ok(engine.rank('t6').candidates > 0);
+  engine.whatIfBegin('t6');
+  engine.whatIfFlip('HP:0001250', 'excluded');
+  engine.whatIfDiscard();
+  engine.setCase('t7', ['HP:0002069'], ['HP:0001250']); // excluded seizure is an ancestor of a present seizure type
+  assert.ok(engine.contradictions('t7').length > 0);
+  assert.equal(engine.rank('t7').candidates, 0);
+});
+
+test('what-if flip rejects a term that is not in the source state', () => {
+  engine.setCase('t8', HALLMARK, []);
+  engine.whatIfBegin('t8');
+  assert.throws(() => engine.whatIfFlip('HP:0000365', 'excluded'), /not present/);
+  assert.equal(engine.whatIfDiscard().identical, true);
 });

@@ -5,7 +5,7 @@
 // so the schema steps (ontology set/apply, full-text index) run auto-committed first, then:
 //   TX 1: Phenotype + IS_A                      -> onPhase1() (search unlocks)
 //   TX 2: diseases, edges, genes, :SeedMeta     -> complete
-// A crash between the two leaves no :SeedMeta {complete:true}, so the next boot resets and reseeds.
+// A crash between the two leaves no :SeedMeta {complete:true}, so prepareStore() resets and the boot reseeds.
 import { inTx, rows, type RelateHandle } from './relateClient.ts';
 
 export interface Columnar {
@@ -162,4 +162,12 @@ RETURN m.data_hash AS hash, m.complete AS complete, m.constraints_created AS con
     { readOnly: true },
   );
   return r[0] ?? null;
+}
+
+/** Warm if SeedMeta is complete with this hash; otherwise reset the store (also clears a partial TX 1 seed). */
+export function prepareStore(db: RelateHandle, dataHash: string): { warm: boolean; meta: SeedMetaRow | null } {
+  const meta = readSeedMeta(db);
+  if (meta && meta.complete && meta.hash === dataHash) return { warm: true, meta };
+  db.reset(); // no SeedMeta can still mean TX 1 committed before a crash: never seed on top of it
+  return { warm: false, meta };
 }

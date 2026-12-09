@@ -26,6 +26,12 @@ BUILD = ROOT / "data/build"
 WEB = ROOT / "apps/web"
 B3_GRID = [(k1, b) for k1 in (0.9, 1.2, 1.5, 2.0) for b in (0.5, 0.75, 1.0)]
 SHARDS = 4
+# Pinned by benchmark/PREREGISTRATION.md (prereg-v1): Test refuses to run on anything else.
+PINNED = {
+    "benchmark/manifest/cases.csv": "f9f8e910afba37e268f8725cb9c4e44f9f0c4bcf26a7e82ba068bce3415305ce",
+    "seed": "29525945b4e0ac0b5d8a7291015b6969aa7f463cf99bc1e2829869dbc761d075",
+}
+PINNED_B3 = [0.9, 0.5]
 _P: systems.Profiles | None = None
 
 
@@ -52,7 +58,7 @@ def run_ours(rows: list[dict]) -> dict[str, dict]:
         procs = [subprocess.Popen(["node", "scripts/bench.ts", str(inp), f"{tmp}/out{i}.jsonl", str(i), str(SHARDS)],
                                   cwd=WEB) for i in range(SHARDS)]
         if any(p.wait() != 0 for p in procs):
-            raise SystemExit("bench.ts failed")
+            raise SystemExit("bench.ts failed outside a case (boot or I/O)")
         out = {}
         for i in range(SHARDS):
             for line in pathlib.Path(f"{tmp}/out{i}.jsonl").read_text(encoding="utf-8").splitlines():
@@ -95,6 +101,8 @@ def oracle_check(g: oracle.Graph, rows: list[dict], ours: dict[str, dict]) -> in
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["dev", "test"], required=True)
+    ap.add_argument("--reproduce", action="store_true", help="re-run the frozen Test protocol (make reproduce)")
+    ap.add_argument("--retune", action="store_true", help="Dev only: overwrite benchmark/tuning.json")
     args = ap.parse_args()
     tuning_path = ROOT / "benchmark/tuning.json"
     if args.split == "test":
@@ -104,9 +112,21 @@ def main() -> int:
         diff = subprocess.run(["git", "diff", "--quiet", "prereg-v1", "--", "benchmark/PREREGISTRATION.md"], cwd=ROOT)
         if diff.returncode != 0:
             raise SystemExit("refusing: PREREGISTRATION.md changed since prereg-v1")
-        if (BUILD / "bench_test.jsonl").exists():
-            raise SystemExit("refusing: the frozen Test run already happened (data/build/bench_test.jsonl)")
-        grid = [tuple(json.loads(tuning_path.read_text(encoding="utf-8"))["B3"])]
+        committed = ROOT / "benchmark/results/public/summary.json"
+        done = committed.exists() and json.loads(committed.read_text(encoding="utf-8")).get("split") == "test"
+        if (done or (BUILD / "bench_test.jsonl").exists()) and not args.reproduce:
+            raise SystemExit("refusing: the frozen Test run already happened; use --reproduce (make reproduce)")
+        import hashlib
+        seed = oracle.default_seed_path()
+        for name, want in PINNED.items():
+            path = seed if name == "seed" else ROOT / name
+            got = hashlib.sha256(path.read_bytes()).hexdigest()
+            if got != want:
+                raise SystemExit(f"refusing: {name} sha256 {got[:12]} differs from the pre-registered {want[:12]}")
+        b3 = json.loads(tuning_path.read_text(encoding="utf-8"))["B3"]
+        if b3 != PINNED_B3 or oracle.DEFAULT_PARAMS["gamma"] != 0.8:
+            raise SystemExit("refusing: tuning differs from the pre-registered values")
+        grid = [tuple(b3)]
     else:
         grid = B3_GRID
     g = oracle.load_graph()
@@ -115,7 +135,10 @@ def main() -> int:
     ours = run_ours(rows)
     with multiprocessing.Pool(initializer=_init) as pool:
         base = {x["key"]: x["systems"] for x in pool.imap(_baselines, [(r, grid) for r in rows], chunksize=8)}
-    if args.split == "dev":
+    if args.split == "dev" and tuning_path.exists() and not args.retune:
+        mism = oracle_check(g, rows, ours)
+        print(f"oracle vs WASM gold-rank mismatches on dev: {mism} (tuning kept; pass --retune to overwrite)", flush=True)
+    elif args.split == "dev":
         mism = oracle_check(g, rows, ours)
         print(f"oracle vs WASM gold-rank mismatches on dev: {mism}", flush=True)
         best = max(grid, key=lambda kb: sum(1 for r in rows if base[r["key"]][f"B3@{kb[0]},{kb[1]}"]["pess"] == 1))

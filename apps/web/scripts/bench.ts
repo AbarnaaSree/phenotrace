@@ -25,9 +25,17 @@ const { engine } = await bootNode();
 const out: string[] = [];
 for (const c of cases) {
   const id = 'bench';
-  engine.setCase(id, c.observed, c.excluded);
   const t0 = performance.now();
-  const full = engine.fullRank(id);
+  let full;
+  try {
+    engine.setCase(id, c.observed, c.excluded);
+    full = engine.fullRank(id);
+  } catch (e) {
+    // pre-registered: an engine failure on a case counts as a miss
+    out.push(JSON.stringify({ key: c.key, candidates: 0, pess: null, opt: null, gene_rank: null, ms: 0,
+      error: e instanceof Error ? e.message : String(e) }));
+    continue;
+  }
   const ms = performance.now() - t0;
   const [pess, opt] = ranks(full.diseases, c.gold);
   const geneRanks = c.gold_genes

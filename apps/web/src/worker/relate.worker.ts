@@ -5,7 +5,7 @@ import init, { RelateDb } from '../../vendor/relate-wasm/relate.js';
 import wasmUrl from '../../vendor/relate-wasm/relate_bg.wasm?url';
 import { Engine, WhatIfAborted } from './engine.ts';
 import { isWasmTrap, rows, StatementTimeout, type RelateHandle } from './relateClient.ts';
-import { readSeedMeta, seedDb, type SeedJson } from './seed.ts';
+import { prepareStore, seedDb, type SeedJson } from './seed.ts';
 import { ONTOLOGY_YAML, QUERIES } from './queries.ts';
 
 const post = (m: RpcResponse | WorkerEvent): void => self.postMessage(m);
@@ -17,7 +17,8 @@ const APP = self.location.href.split(/\/(?:assets|src\/worker)\//)[0] + '/';
 let engine: Engine | null = null;
 let manifest: SeedManifest | null = null;
 let dead = false;
-const waiting: (() => void)[] = [];
+const waiting: { ok: () => void; fail: (e: Error) => void }[] = [];
+let bootError: Error | null = null;
 
 /** pt_<schema>_<mode>_<hash8>, sanitised (M0-1: dots are rejected). */
 const storeName = (m: SeedManifest) =>
@@ -85,22 +86,24 @@ async function boot(): Promise<void> {
   const mres = await fetch(APP + 'data/manifest.json');
   if (!mres.ok) throw new Error(`manifest.json missing: HTTP ${mres.status}`);
   const m = (await mres.json()) as SeedManifest;
-  let db = await openStore(m);
+  let db: RelateHandle | null = null;
+  try {
+    db = await openStore(m);
+  } catch {
+    db = null; // OPFS unavailable (e.g. private mode): fall back to an in-memory copy
+  }
   if (!db) {
     db = new RelateDb(false, 'ontology', OPTS) as unknown as RelateHandle;
     post({ type: 'secondaryTab' });
   }
   db.setStatementTimeout(TIMEOUT_MS);
-  const meta = readSeedMeta(db);
+  const { warm, meta } = prepareStore(db, m.seed_sha256);
   let onto;
-  let warm = false;
-  if (meta && meta.complete && meta.hash === m.seed_sha256) {
-    warm = true;
+  if (warm && meta) {
     post({ type: 'progress', stage: 'warm', done: 1, total: 1 });
     onto = { constraintsCreated: meta.constraintsCreated ?? 0, skipped: JSON.parse(meta.skippedJson ?? '[]') };
     post({ type: 'phase', search: true });
   } else {
-    if (meta) db.reset();
     const seed = await fetchSeed(m);
     onto = seedDb(db, seed, {
       yaml: ONTOLOGY_YAML,
@@ -112,13 +115,14 @@ async function boot(): Promise<void> {
   rows(db, 'RETURN 1 AS ok', null, { readOnly: true });
   engine = new Engine(db, QUERIES, { ...onto, yaml: ONTOLOGY_YAML });
   manifest = m;
-  waiting.splice(0).forEach((f) => f());
+  waiting.splice(0).forEach((w) => w.ok());
   post({ type: 'ready', manifest: m, warm, ms: Math.round(performance.now() - t0) });
 }
 
 function ready(): Promise<Engine> {
   if (engine) return Promise.resolve(engine);
-  return new Promise((r) => waiting.push(() => r(engine as Engine)));
+  if (bootError) return Promise.reject(bootError);
+  return new Promise((resolve, reject) => waiting.push({ ok: () => resolve(engine as Engine), fail: reject }));
 }
 
 type Handler = (e: Engine, ...a: never[]) => unknown;
@@ -166,6 +170,8 @@ self.onmessage = async (ev: MessageEvent<RpcRequest>) => {
 
 boot().catch((err: unknown) => {
   const message = err instanceof Error ? err.message : String(err);
+  bootError = new Error(`The engine could not start: ${message}`);
+  waiting.splice(0).forEach((w) => w.fail(bootError as Error)); // queued RPCs settle instead of hanging
   if (isWasmTrap(err)) {
     dead = true;
     post({ type: 'dead', message });

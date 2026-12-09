@@ -40,7 +40,7 @@ benchmark-dev:  ## Dev split only (tuning is already frozen in benchmark/tuning*
 
 reproduce:  ## re-run the frozen Test protocol from scratch on a fresh clone and compare with the committed summary
 	$(PY) benchmark/cohort.py
-	$(PY) benchmark/run.py --split test
+	$(PY) benchmark/run.py --split test --reproduce
 	$(PY) benchmark/stats.py --split test --out data/build/repro
 	diff <(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("engine_rank_ms_node");print(json.dumps(d,indent=1))' benchmark/results/public/summary.json) \
 	     <(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("engine_rank_ms_node");print(json.dumps(d,indent=1))' data/build/repro/summary.json) \
