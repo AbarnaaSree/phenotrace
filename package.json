@@ -1,0 +1,9 @@
+{
+  "name": "phenotrace-repo-gates",
+  "private": true,
+  "description": "Root tooling for CI guardrails (scripts/gates). Not the web app.",
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0"
+  }
+}
