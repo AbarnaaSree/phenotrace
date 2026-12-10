@@ -1,7 +1,7 @@
 <!-- Type: Reference -->
 # Third-party licences and attribution
 
-- **Status:** Live. The HPO entry is pending the M0-12 licence review.
+- **Status:** Live. Publishing the seed waits on the owner's sign-off of the HPO entry (M0-12).
 - **Last reviewed:** 2026-12-10
 
 The project code is under the MIT licence (`LICENSE`). Data and bundled software keep their own licences, listed
@@ -9,16 +9,26 @@ below. No OMIM data is in this repository, its history, the seed or the built si
 
 ## Human Phenotype Ontology (HPO), release v2026-09-01
 
-- **Licence:** the HPO custom licence at https://hpo.jax.org/app/license (the `dc:terms/license` value in `hp.json`).
-  This is not plain CC BY 4.0.
+- **Licence:** the HPO custom licence at https://human-phenotype-ontology.github.io/license.html (the
+  `dc:terms/license` value in `hp.json`). This is not plain CC BY 4.0. Its conditions: acknowledge and cite the HPO
+  Consortium, show the version of any HPO file displayed publicly, do not alter the content or the logical
+  relationships of the HPO files, and have services and products show a short acknowledgement statement.
 - **Rights holders, as stated in `hp.json`:** Peter Robinson, Sebastian Koehler, The Human Phenotype Ontology
   Consortium, and The Monarch Initiative.
-- **Status: PENDING (M0-12).** Nobody has yet confirmed that the licence allows redistributing the derived seed, which
-  holds rewritten glosses (`OMIM:` references removed). Until it is confirmed, the seed is not committed and is not
-  deployed. `make data seed` builds it locally from the pinned release. If redistribution of a modified copy is not
-  allowed, the fallback is the plan's: ship IDs, labels, synonyms and layperson synonyms exactly as published, with
-  the required attribution and version.
-- **Used for:** the phenotype terms, their `IS_A` hierarchy, layperson synonyms and glosses. `phenotype.hpoa` and
+- **How PhenoTrace meets it:**
+  - **Citation:** Köhler S, et al. The Human Phenotype Ontology project. Nucleic Acids Res. 2014;42:D966-74.
+  - **Acknowledgement and version:** the app's footer reads "This product is using the Human Phenotype Ontology
+    (release 2026-09-01)", and the seed's `attribution` field carries the same statement.
+  - **Unaltered content:** the seed (`pipeline/export_seed.py`) holds HPO term IDs, labels, exact synonyms, layperson
+    synonyms, definitions and `IS_A` relationships exactly as published. The app computes everything else when it
+    loads the seed (`apps/web/src/worker/derive.ts`): ancestor sets, depth, child counts, information content and the
+    short first-sentence glosses.
+  - **What the seed leaves out:** obsolete terms, and the definitions of 4 terms whose text cites OMIM identifiers.
+    Those definitions are left out, not edited, so no OMIM text ships.
+- **Status: owner sign-off pending (M0-12).** The seed is built locally with `make data seed` and is not yet committed
+  or deployed. The frozen benchmark scores an older local seed layout with shortened glosses and precomputed values
+  (`pipeline/export_prereg_seed.py`); that file is never committed or deployed.
+- **Used for:** the phenotype terms, their `IS_A` hierarchy, synonyms, layperson synonyms and definitions. `phenotype.hpoa` and
   `genes_to_disease.txt` are read only at build time and are never committed.
 
 ## Orphanet data (via HPO annotations), CC BY 4.0

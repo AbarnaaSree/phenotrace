@@ -45,7 +45,8 @@ normal, Nager falls to 6th. The report does not say, so the agent left the case 
   hash means a new data build gets a new store and old ones are deleted.
 - **Where the data lives:** `make data seed` builds the seed at `data/build/seed-mode-a.json.gz`, and the app
   writes the Relate store to OPFS on first load (Chrome DevTools, Application, Storage). Neither is committed yet:
-  both are derived from HPO, whose licence review (M0-12) is open. See [the data licences](THIRD_PARTY_LICENSES.md).
+  the seed keeps HPO content as published, and publishing it waits on the HPO licence sign-off (M0-12). See
+  [the data licences](THIRD_PARTY_LICENSES.md).
 - **Data mode, not storage mode:** "Mode A" below names the data set (Orphanet expert profiles), not a Relate mode.
 
 ## Verify: build the seed once, then check offline in seconds

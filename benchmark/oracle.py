@@ -19,6 +19,7 @@ import argparse
 import gzip
 import json
 import math
+import os
 import pathlib
 import sys
 from collections import deque
@@ -30,10 +31,79 @@ ROUND = 9
 
 
 def default_seed_path() -> pathlib.Path:
+    if os.environ.get("PT_SEED"):  # benchmark/run.py pins the pre-registered seed this way
+        return (ROOT / os.environ["PT_SEED"]).resolve()  # relative paths are from the repo root
     for p in (ROOT / "data/seed/seed-mode-a.json.gz", ROOT / "data/build/seed-mode-a.json.gz"):
         if p.exists():
             return p
     raise SystemExit("no seed found in data/seed/ or data/build/ (run make seed)")
+
+
+ROOT_TERM, EPS = "HP:0000001", 0.005
+
+
+def derived_columns(seed: dict) -> dict[str, list]:
+    """ic, b, depth, n_children and anc for each phenotype, from the seed's IS_A edges and annotations.
+
+    The seed ships HPO content unaltered, so these are computed here (and, independently, in
+    apps/web/src/worker/derive.ts): anc is the reflexive ancestor set, depth the shortest IS_A hops from the root
+    (99 if unreachable), |D(h)| the diseases annotated to h or a descendant, ic = -ln(max(|D|, 1) / N_D),
+    b = |D| / N_D clamped to [EPS, 1 - EPS] (plan §2.4).
+    """
+    ids = seed["phenotypes"]["hpo_id"]
+    parents: dict[str, list[str]] = {h: [] for h in ids}
+    kids: dict[str, list[str]] = {}
+    n_children = dict.fromkeys(ids, 0)
+    for c, p in zip(seed["is_a"]["child"], seed["is_a"]["parent"]):
+        parents[c].append(p)
+        kids.setdefault(p, []).append(c)
+        n_children[p] += 1
+    depth = dict.fromkeys(ids, 99)
+    if ROOT_TERM in depth:
+        depth[ROOT_TERM] = 0
+        queue = deque([ROOT_TERM])
+        while queue:
+            x = queue.popleft()
+            for k in kids.get(x, []):
+                if depth[k] == 99:
+                    depth[k] = depth[x] + 1
+                    queue.append(k)
+    memo: dict[str, frozenset[str]] = {}
+
+    def ancestors(t: str) -> frozenset[str]:
+        stack = [t]
+        while stack:  # iterative post-order, so deep chains cannot hit the recursion limit
+            x = stack[-1]
+            todo = [p for p in parents[x] if p not in memo]
+            if todo:
+                stack.extend(todo)
+                continue
+            stack.pop()
+            if x not in memo:
+                acc = {x}
+                for p in parents[x]:
+                    acc |= memo[p]
+                memo[x] = frozenset(acc)
+        return memo[t]
+
+    anc = {h: ancestors(h) for h in ids}
+    by_disease: dict[str, set[str]] = {}
+    hp = seed["has_phenotype"]
+    for d, h in zip(hp["disease"], hp["hpo_id"]):
+        by_disease.setdefault(d, set()).add(h)
+    count: dict[str, int] = {}
+    for hs in by_disease.values():
+        for a in set().union(*(anc[h] for h in hs)):
+            count[a] = count.get(a, 0) + 1
+    n_d = len(seed["diseases"]["canonical_id"])
+    k = [count.get(h, 0) for h in ids]
+    return {
+        "ic": [-math.log(max(x, 1) / n_d) for x in k],
+        "b": [min(1.0 - EPS, max(EPS, x / n_d)) for x in k],
+        "depth": [depth[h] for h in ids],
+        "n_children": [n_children[h] for h in ids],
+        "anc": [sorted(anc[h]) for h in ids],
+    }
 
 
 class Graph:
@@ -41,6 +111,8 @@ class Graph:
 
     def __init__(self, seed: dict):
         ph = seed["phenotypes"]
+        if "ic" not in ph:
+            ph = {**ph, **derived_columns(seed)}
         self.ids = ph["hpo_id"]
         self.label = dict(zip(ph["hpo_id"], ph["label"]))
         self.ic = dict(zip(ph["hpo_id"], ph["ic"]))

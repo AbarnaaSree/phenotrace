@@ -1,4 +1,6 @@
-.app { display: grid; grid-template-rows: var(--topbar) auto 1fr; height: 100%; }
+.app { display: grid; grid-template-rows: var(--topbar) auto 1fr auto; height: 100%; }
+.credits { padding: 4px 16px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); background: var(--bg); }
+.credits a { color: inherit; }
 
 .topbar {
   display: flex; align-items: center; gap: 12px; height: var(--topbar); padding: 0 16px;

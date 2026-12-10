@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { Engine, type QueryTexts } from '../src/worker/engine.ts';
 import { seedDb, type SeedJson } from '../src/worker/seed.ts';
 import type { RelateHandle } from '../src/worker/relateClient.ts';
@@ -22,6 +22,7 @@ export function loadQueries(): QueryTexts {
 }
 
 export function seedPath(): string {
+  if (process.env.PT_SEED) return resolve(ROOT, process.env.PT_SEED); // benchmark/run.py pins the pre-registered seed; relative = repo root
   for (const p of ['data/seed/seed-mode-a.json.gz', 'data/build/seed-mode-a.json.gz']) {
     try { readFileSync(join(ROOT, p), { flag: 'r' }); return join(ROOT, p); } catch { /* next */ }
   }

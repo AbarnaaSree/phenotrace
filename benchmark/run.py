@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import multiprocessing
+import os
 import pathlib
 import subprocess
 import sys
@@ -22,6 +23,12 @@ import regimes  # noqa: E402
 import systems  # noqa: E402
 
 ROOT = oracle.ROOT
+# Every benchmark run (Dev and Test, oracle and Node engine) scores the pre-registered seed, which
+# pipeline/export_prereg_seed.py rebuilds byte-identically; the app's own seed has a different layout.
+PREREG_SEED = ROOT / "data/build/seed-mode-a.prereg.json.gz"
+os.environ["PT_SEED"] = str(PREREG_SEED)
+if not PREREG_SEED.exists():
+    raise SystemExit(f"no {PREREG_SEED.name}: run python3 -I pipeline/export_prereg_seed.py (make reproduce does this)")
 BUILD = ROOT / "data/build"
 WEB = ROOT / "apps/web"
 B3_GRID = [(k1, b) for k1 in (0.9, 1.2, 1.5, 2.0) for b in (0.5, 0.75, 1.0)]

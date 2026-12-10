@@ -66,6 +66,13 @@ export function App() {
           {wb.stop === 'agent' && <AgentView api={api} ready={boot.ready} />}
         </main>
       </div>
+      <footer className="credits" data-testid="credits">
+        This product is using the{' '}
+        <a href="https://hpo.jax.org/" target="_blank" rel="noreferrer">Human Phenotype Ontology</a>
+        {boot.manifest?.inputs['hp.json']?.version ? ` (release ${boot.manifest.inputs['hp.json'].version})` : ''}
+        {' '}· Köhler et al., Nucleic Acids Res. 2014 · Disease annotations from{' '}
+        <a href="https://www.orpha.net" target="_blank" rel="noreferrer">Orphanet</a>, CC BY 4.0
+      </footer>
       {cypherOpen && <CypherDrawer api={api} last={wb.lastQuery} onClose={() => setCypherOpen(false)} />}
       {proofOpen && <ProofModal onClose={() => setProofOpen(false)} />}
       {tourOpen && boot.ready && (

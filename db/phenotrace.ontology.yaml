@@ -16,7 +16,7 @@ nodes:
       label: {type: STRING, must_exist: true}
       synonyms: {type: STRING}
       lay: {type: STRING, description: Pipe-joined HPO layperson synonyms}
-      gloss: {type: STRING, description: First sentence of the HPO definition}
+      gloss: {type: STRING, description: First sentence of the HPO definition, taken when the app loads the seed}
       ic: {type: FLOAT, must_exist: true, description: "-ln(max(|D(h)|,1)/N_D), unclamped"}
       b: {type: FLOAT, must_exist: true, description: "clamp(|D(h)|/N_D, 0.005, 0.995)"}
       depth: {type: INTEGER, must_exist: true, description: Shortest IS_A hops from HP:0000001}

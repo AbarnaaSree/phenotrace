@@ -30,6 +30,7 @@ class Term:
     synonyms: list[str]
     lay: list[str]
     gloss: str
+    definition: str = ""
     parents: list[str] = field(default_factory=list)
     n_children: int = 0
     depth: int = 99
@@ -57,7 +58,7 @@ def parse_terms(graph: dict) -> dict[str, Term]:
         exact = [s["val"] for s in syns if s.get("pred") == "hasExactSynonym"]
         lay = [s["val"] for s in syns if s.get("synonymType") == LAY]
         definition = (meta.get("definition") or {}).get("val", "")
-        terms[hid] = Term(hid, node.get("lbl") or hid, exact, lay, make_gloss(definition))
+        terms[hid] = Term(hid, node.get("lbl") or hid, exact, lay, make_gloss(definition), definition)
     return terms
 
 
