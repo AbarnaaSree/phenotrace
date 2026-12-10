@@ -159,6 +159,8 @@ export interface GraphRel {
 export interface GraphCounts {
   nodes: number;
   relationships: number;
+  indexes: number;
+  constraints: number;
 }
 
 /** One Graph console run: what Relate classified, returned, counted and planned (relateClient Envelope). */
@@ -176,7 +178,7 @@ export interface ConsoleResult {
   elapsedMs: number;
   plan: unknown;
   graph: { nodes: GraphNode[]; rels: GraphRel[]; capped: boolean };
-  /** Writes only: node and relationship counts before the transaction and after its rollback. */
+  /** Writes only: node, relationship, index and constraint counts before the transaction and after its rollback. */
   rollback?: { before: GraphCounts; after: GraphCounts; identical: boolean };
 }
 

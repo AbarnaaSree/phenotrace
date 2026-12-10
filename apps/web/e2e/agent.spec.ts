@@ -29,6 +29,11 @@ test('agent live mode runs the tool loop through the Messages API', async ({ pag
   });
   await page.goto('/');
   await waitReady(page);
+  // A returning visitor is served by the service worker: the API call must still pass straight through it.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  await waitReady(page);
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await page.getByRole('button', { name: '5. Agent' }).click();
   await page.getByRole('tab', { name: /Live/ }).click();
   await expect(page.getByTestId('agent-send')).toBeDisabled();

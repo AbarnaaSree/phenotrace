@@ -148,7 +148,11 @@ const METHODS: Record<string, Handler> = {
   ontology: (e) => e.ontology(),
   manifest: () => manifest,
   console: (e, q: string, p: unknown) => e.console(q, p),
-  agentTool: (_e, name: string, input: unknown) => runAgentTool(tools as Handlers, name, input),
+  agentTool: (e, name: string, input: unknown) => {
+    // The handle has one transaction slot: an agent tool must not run inside (or abort) the user's open what-if.
+    if (e.inWhatIf) throw new Error('The user has a what-if open in the app; ask them to Discard or Keep it first.');
+    return runAgentTool(tools as Handlers, name, input);
+  },
 };
 
 // Search may run after phase 1, before the disease transaction commits; everything else waits for ready.

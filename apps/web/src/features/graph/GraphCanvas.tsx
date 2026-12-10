@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { GraphNode, GraphRel } from '@contracts/worker-rpc';
 import { fit, type Pt } from './layout';
 
@@ -69,7 +69,13 @@ export function GraphCanvas({ nodes, rels, pos, selected, onSelect }: Props) {
     if (!el) return;
     const ro = new ResizeObserver(() => setBox({ w: el.clientWidth || 800, h: el.clientHeight || 560 }));
     ro.observe(el);
-    return () => ro.disconnect();
+    // Native, non-passive: React's onWheel is passive, so the page would scroll while zooming.
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      setView((v) => ({ ...v, scale: Math.min(8, Math.max(0.4, v.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15))) }));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => { ro.disconnect(); el.removeEventListener('wheel', onWheel); };
   }, []);
   const vb = {
     w: base.w / view.scale, h: base.h / view.scale,
@@ -83,10 +89,6 @@ export function GraphCanvas({ nodes, rels, pos, selected, onSelect }: Props) {
   const fs = { node: 11.5 * u, rel: 9.5 * u };
   const R = R_PX * u;
 
-  const onWheel = (e: WheelEvent): void => {
-    const scale = Math.min(8, Math.max(0.4, view.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
-    setView((v) => ({ ...v, scale }));
-  };
   const onDown = (e: PointerEvent): void => {
     drag.current = { x: e.clientX, y: e.clientY, moved: false };
     (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -111,7 +113,7 @@ export function GraphCanvas({ nodes, rels, pos, selected, onSelect }: Props) {
     <div className="gcanvas">
       <svg
         ref={svg} role="img" aria-label={`Graph of ${nodes.length} nodes and ${rels.length} relationships`}
-        viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} onWheel={onWheel}
+        viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} data-testid="graph-svg"
       >
         <defs>

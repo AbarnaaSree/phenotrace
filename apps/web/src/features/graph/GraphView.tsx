@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Play, ShieldCheck, Undo2 } from 'lucide-react';
 import type { ConsoleResult, GraphNode, GraphRel, PhenoApi } from '@contracts/worker-rpc';
 import { GraphCanvas, colorOf } from './GraphCanvas';
@@ -41,17 +41,23 @@ export function GraphView({ api, ready }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [runId, setRunId] = useState(0);
+  // Each request takes a ticket; a reply that is no longer the latest is dropped (an expand landing after a new run).
+  const ticket = useRef(0);
 
   const run = async (q = text, p = params): Promise<void> => {
+    if (busy || !ready) return;
+    const mine = ++ticket.current;
     setBusy(true); setError(null); setNote(null);
     try {
       const r = await api.console(q, parseParams(p));
-      setRes(r); setSel(null);
+      if (mine !== ticket.current) return;
+      setRes(r); setSel(null); setRunId((n) => n + 1);
       setDrawn(r.graph.nodes.length ? draw(null, r.graph) : EMPTY);
       setTab(r.graph.nodes.length ? 'graph' : 'table');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally { setBusy(false); }
+      if (mine === ticket.current) setError(e instanceof Error ? e.message : String(e));
+    } finally { if (mine === ticket.current) setBusy(false); }
   };
 
   const pick = (i: number): void => {
@@ -62,16 +68,18 @@ export function GraphView({ api, ready }: Props) {
 
   const selected = sel === null ? null : drawn.nodes.get(sel) ?? null;
   const expand = async (n: GraphNode): Promise<void> => {
-    if (!n.key || !n.labels[0]) return;
+    if (!n.key || !n.labels[0] || busy) return;
+    const mine = ++ticket.current;
     setBusy(true); setError(null);
     try {
       const r = await api.console(expandQuery(n.labels[0], n.key.prop), { v: n.key.value });
+      if (mine !== ticket.current) return;
       const added = r.graph.nodes.filter((x) => !drawn.nodes.has(x.id)).length;
       setDrawn((d) => draw(d, r.graph));
-      setNote(`Expanded ${n.caption}: ${added} new node${added === 1 ? '' : 's'}${r.truncated || r.rowCount >= 25 ? ' (first 25 relationships)' : ''}.`);
+      setNote(`Expanded ${n.caption}: ${added} new node${added === 1 ? '' : 's'}${r.rowCount >= 25 ? ' (first 25 relationships)' : ''}.`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally { setBusy(false); }
+      if (mine === ticket.current) setError(e instanceof Error ? e.message : String(e));
+    } finally { if (mine === ticket.current) setBusy(false); }
   };
 
   const nodes = useMemo(() => [...drawn.nodes.values()], [drawn]);
@@ -118,7 +126,7 @@ export function GraphView({ api, ready }: Props) {
       {res?.rollback && (
         <div className={`banner ${res.rollback.identical ? 'teal' : 'crimson'}`} data-testid="rollback-proof">
           {res.rollback.identical
-            ? `Rolled back. The graph still has ${res.rollback.after.nodes.toLocaleString('en-US')} nodes and ${res.rollback.after.relationships.toLocaleString('en-US')} relationships, the same as before the statement ran.`
+            ? `Rolled back. The graph still has ${res.rollback.after.nodes.toLocaleString('en-US')} nodes, ${res.rollback.after.relationships.toLocaleString('en-US')} relationships, ${res.rollback.after.indexes} indexes and ${res.rollback.after.constraints} constraints, the same as before the statement ran.`
             : 'The graph changed size across the rollback. Reload the page.'}
         </div>
       )}
@@ -133,7 +141,7 @@ export function GraphView({ api, ready }: Props) {
       )}
       {res && tab === 'graph' && (nodes.length ? (
         <div className="gwrap">
-          <GraphCanvas nodes={nodes} rels={rels} pos={drawn.pos} selected={sel} onSelect={setSel} />
+          <GraphCanvas key={runId} nodes={nodes} rels={rels} pos={drawn.pos} selected={sel} onSelect={setSel} />
           <aside className="gside" aria-label="Selected node">
             <div className="row">{LEGEND.map((l) => <span key={l} className="glegend"><i style={{ background: colorOf({ labels: [l] } as GraphNode) }} />{l}</span>)}</div>
             {res.graph.capped && <p className="muted">Showing the first {nodes.length} nodes.</p>}

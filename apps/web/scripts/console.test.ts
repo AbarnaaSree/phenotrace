@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { bootNode } from './nodeEngine.ts';
 import { counts, extractGraph, MAX_NODES, MAX_ROWS } from '../src/worker/console.ts';
 import { agentHandlers, runAgentTool } from '../src/worker/agentTools.ts';
+import { blocks } from '../src/features/agent/blocks.ts';
+import { forceLayout, fit } from '../src/features/graph/layout.ts';
+import { StatementTimeout } from '../src/worker/relateClient.ts';
 
 const { engine, db } = await bootNode();
 const NAGER = "MATCH (d:Disease {canonical_id:'ORPHA:245'}) RETURN d.name AS name";
@@ -92,4 +95,42 @@ test('agent tools: the MCP tool set runs in-tab, graph_query stays read-only', (
   assert.match(ranked, /ORPHA:/);
   assert.throws(() => runAgentTool(h, 'graph_query', { cypher: 'CREATE (:X)' }), /read queries/);
   assert.throws(() => runAgentTool(h, 'no_such_tool', {}), /Unknown tool/);
+});
+
+test('schema statements are rolled back too: index and constraint counts are unchanged', () => {
+  const before = counts(db);
+  for (const q of ['CREATE INDEX x FOR (n:Disease) ON (n.name)', 'DROP CONSTRAINT canonical__id_Disease_key']) {
+    const r = engine.console(q);
+    assert.equal(r.ran, 'rolled-back');
+    assert.equal(r.rollback?.identical, true);
+  }
+  assert.deepEqual(counts(db), before);
+});
+
+test('a runaway read times out and the handle stays usable', () => {
+  assert.throws(() => engine.console('MATCH (a:Phenotype), (b:Phenotype) RETURN count(*) AS c'), StatementTimeout);
+  assert.equal(engine.console('RETURN 1 AS x').rows[0].x, 1);
+});
+
+test('markdown blocks: indented quotes and headings terminate; tables and bullets parse', () => {
+  const b = blocks('  > quoted\n  ## Heading\ntext\n- a\n- b\n| A | B |\n|---|---|\n| 1 | 2 |');
+  assert.deepEqual(b.map((x) => x.kind), ['quote', 'h', 'p', 'ul', 'table']);
+  assert.deepEqual(b[4], { kind: 'table', head: ['A', 'B'], rows: [['1', '2']] });
+});
+
+test('layout: deterministic, finite, and a lone node stays near the rest', () => {
+  const ids = [1, 2, 3, 4];
+  const a = forceLayout(ids, [[1, 2], [1, 3], [3, 3]]);
+  assert.deepEqual([...a.values()], [...forceLayout(ids, [[1, 2], [1, 3], [3, 3]]).values()]);
+  assert.ok([...a.values()].every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
+  const box = fit(a.values());
+  assert.ok(box.w < 4000 && box.h < 4000);
+  assert.equal(forceLayout([], []).size, 0);
+});
+
+test('agent tools are refused while the user has a what-if open (worker guard relies on inWhatIf)', () => {
+  engine.setCase('wi', ['HP:0001249'], []);
+  engine.whatIfBegin('wi');
+  try { assert.equal(engine.inWhatIf, true); } finally { engine.whatIfDiscard(); }
+  assert.equal(engine.inWhatIf, false);
 });

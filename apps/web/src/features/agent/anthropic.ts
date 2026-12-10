@@ -81,22 +81,29 @@ async function call(key: string, model: string, messages: Message[], signal: Abo
 }
 
 /**
- * Run the tool loop until the model stops asking for tools. `history` is the conversation so far; the returned
- * messages are appended to it (assistant content is kept verbatim, thinking blocks included).
+ * Run the tool loop until the model stops asking for tools. `history` is the conversation so far (ending with the
+ * new user message). `commit` receives the conversation each time it is valid to send again: after a complete
+ * assistant turn, or after a turn's tool results. So a failed or stopped run keeps everything that finished.
+ * Assistant content is kept verbatim, thinking blocks included.
  */
 export async function runAgent(
-  key: string, model: string, history: Message[], runTool: RunTool, emit: (e: AgentEvent) => void, signal: AbortSignal,
-): Promise<Message[]> {
-  const messages = [...history];
+  key: string, model: string, history: Message[], runTool: RunTool, emit: (e: AgentEvent) => void,
+  signal: AbortSignal, commit: (m: Message[]) => void,
+): Promise<void> {
+  let messages = [...history];
+  commit(messages);
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const r = await call(key, model, messages, signal);
-    messages.push({ role: 'assistant', content: r.content });
     if (r.usage) emit({ kind: 'usage', input: r.usage.input_tokens, output: r.usage.output_tokens });
     r.content.filter((b) => b.type === 'text').forEach((b) => emit({ kind: 'text', text: String(b.text) }));
     if (r.stop_reason !== 'tool_use') {
+      // A turn cut off by max_tokens or a refusal can end in tool_use blocks that will never get results; such a
+      // turn would make every later request fail, so it is left out of the history.
+      if (!r.content.some((b) => b.type === 'tool_use')) commit([...messages, { role: 'assistant', content: r.content }]);
       emit({ kind: 'stop', reason: r.stop_reason });
-      return messages;
+      return;
     }
+    messages = [...messages, { role: 'assistant', content: r.content }];
     const uses = r.content.filter((b) => b.type === 'tool_use');
     const results: Block[] = [];
     for (const u of uses) {
@@ -114,9 +121,10 @@ export async function runAgent(
         results.push({ type: 'tool_result', tool_use_id: id, content: msg, is_error: true });
       }
     }
+    if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
     // Every tool result of one turn goes back in a single user message.
-    messages.push({ role: 'user', content: results });
+    messages = [...messages, { role: 'user', content: results }];
+    commit(messages);
   }
   emit({ kind: 'stop', reason: 'turn_limit' });
-  return messages;
 }

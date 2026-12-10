@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyRound, Play, PlayCircle, Square, Wifi } from 'lucide-react';
 import type { PhenoApi } from '@contracts/worker-rpc';
 import { MODELS, runAgent, type AgentEvent, type Message } from './anthropic';
@@ -20,6 +20,7 @@ export function AgentView({ api, ready }: Props) {
   const [tokens, setTokens] = useState({ input: 0, output: 0 });
   const history = useRef<Message[]>([]);
   const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []); // leaving the panel stops a run (no calls keep going)
   const add = (it: Item): void => setItems((xs) => [...xs, it]);
   const settle = (id: string, ok: boolean, result: unknown, ms: number): void =>
     setItems((xs) => xs.map((x) => (x.kind === 'call' && x.id === id ? { ...x, ok, result, ms } : x)));
@@ -68,10 +69,13 @@ export function AgentView({ api, ready }: Props) {
     const ctl = new AbortController(); abort.current = ctl;
     try {
       const next: Message[] = [...history.current, { role: 'user', content: text }];
-      history.current = await runAgent(key.trim(), model, next, (n, i) => api.agentTool(n, i), onEvent, ctl.signal);
+      await runAgent(key.trim(), model, next, (n, i) => api.agentTool(n, i), onEvent, ctl.signal, (m) => { history.current = m; });
     } catch (e) {
-      if (!ctl.signal.aborted) setError(e instanceof Error ? e.message : String(e));
-      else add({ kind: 'note', text: 'Stopped.' });
+      if (!ctl.signal.aborted) {
+        setError(e instanceof Error ? e.message : String(e));
+        // Nothing past the user message finished: take it back out and return the text to the box for a retry.
+        if (history.current[history.current.length - 1]?.content === text) { history.current = history.current.slice(0, -1); setPrompt(text); }
+      } else add({ kind: 'note', text: 'Stopped.' });
     } finally { setBusy(false); abort.current = null; }
   };
 
@@ -98,7 +102,7 @@ export function AgentView({ api, ready }: Props) {
           <div className="banner"><Wifi size={16} aria-hidden /><span>Live mode is online: your prompt and the tool results go to <span className="mono">api.anthropic.com</span> (provider Anthropic). The graph and every tool still run in this tab. The key stays in this page's memory: it is not stored, and it is gone when you reload. The network counter in the top bar counts these requests.</span></div>
           <div className="row">
             <label htmlFor="agent-key"><KeyRound size={14} aria-hidden /> Anthropic API key</label>
-            <input id="agent-key" data-testid="agent-key" className="mono grow" type="password" autoComplete="off" spellCheck={false} placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} />
+            <input id="agent-key" data-testid="agent-key" className="mono grow" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" spellCheck={false} placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} />
             <label htmlFor="agent-model" className="sr-only">Model</label>
             <select id="agent-model" value={model} onChange={(e) => setModel(e.target.value)} disabled={busy}>
               {MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}

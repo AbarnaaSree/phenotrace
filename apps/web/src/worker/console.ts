@@ -20,10 +20,16 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const isNode = (v: unknown): v is RawNode => isObj(v) && v.kind === 'node';
 const isRel = (v: unknown): v is RawRel => isObj(v) && v.kind === 'relationship';
 
-/** Node and relationship totals, read-only. */
+/** Node, relationship, index and constraint totals, read-only: what a rolled-back statement must leave unchanged. */
 export function counts(db: RelateHandle): GraphCounts {
   const one = (q: string): number => Number(envelope(db, q, null, { readOnly: true }).rows[0]?.c ?? 0);
-  return { nodes: one('MATCH (n) RETURN count(n) AS c'), relationships: one('MATCH ()-[r]->() RETURN count(r) AS c') };
+  const all = (q: string): number => envelope(db, q, null, { readOnly: true }).rows.length;
+  return {
+    nodes: one('MATCH (n) RETURN count(n) AS c'),
+    relationships: one('MATCH ()-[r]->() RETURN count(r) AS c'),
+    indexes: all('SHOW INDEXES'),
+    constraints: all('SHOW CONSTRAINTS'),
+  };
 }
 
 function toNode(n: RawNode): GraphNode {
@@ -98,6 +104,6 @@ export function runConsole(db: RelateHandle, cypher: string, rawParams?: unknown
     db.rollback(); // always: the console never keeps a write
   }
   const after = counts(db);
-  const identical = before.nodes === after.nodes && before.relationships === after.relationships;
+  const identical = (Object.keys(before) as (keyof GraphCounts)[]).every((k) => before[k] === after[k]);
   return { ...shape(env, queryType, 'rolled-back', cls.plan), rollback: { before, after, identical } };
 }
