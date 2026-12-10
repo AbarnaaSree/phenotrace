@@ -41,7 +41,6 @@ from this Test run.
   same papers. The breakdown by whether a paper is cited in HPOA is descriptive only.
 - **Genes are associations.** Orphanet links carry `assoc_type`, which is `UNKNOWN` in this release. The app never
   calls a gene causal.
-- **HPO licence (M0-12).** This review is open, so the seed is built locally and not yet published.
 
 ## Method approximations
 

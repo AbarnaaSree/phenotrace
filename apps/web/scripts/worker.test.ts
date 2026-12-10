@@ -130,3 +130,31 @@ test('plainLabel: layperson term, then a chip-length gloss, else the label (neve
   assert.equal(plainLabel({ label: 'Parkinsonism', lay: null, gloss: long }), 'Parkinsonism');
   assert.equal(plainLabel({ label: 'Ataxia', lay: '', gloss: '' }), 'Ataxia');
 });
+
+test('withDerived: a seed that already has the derived columns passes through unchanged (pre-registered benchmark seed)', async () => {
+  const { withDerived } = await import('../src/worker/derive.ts');
+  const seed = { phenotypes: { hpo_id: ['HP:0000001'], ic: [0] } } as unknown as Parameters<typeof withDerived>[0];
+  assert.equal(withDerived(seed), seed);
+});
+
+test('withDerived: ancestors, depth, children, ic and b from IS_A and annotations', async () => {
+  const { withDerived, glossOf } = await import('../src/worker/derive.ts');
+  // HP:0000001 <- A <- B, and B also IS_A C (C directly under the root). D1 has B; D2 has C.
+  const R = 'HP:0000001', A = 'HP:0000002', B = 'HP:0000003', C = 'HP:0000004';
+  const seed = {
+    phenotypes: { hpo_id: [R, A, B, C], label: ['r', 'a', 'b', 'c'], synonyms: ['', '', '', ''], lay: ['', '', '', ''],
+      definition: ['', 'First sentence. Second one.', '', ''] },
+    is_a: { child: [A, B, B, C], parent: [R, A, C, R] },
+    diseases: { canonical_id: ['ORPHA:1', 'ORPHA:2'], name: ['d1', 'd2'] },
+    has_phenotype: { disease: ['ORPHA:1', 'ORPHA:2'], hpo_id: [B, C], freq: [0.5, 0.5], freq_imputed: [false, false] },
+  } as unknown as Parameters<typeof withDerived>[0];
+  const ph = withDerived(seed).phenotypes;
+  assert.deepEqual(ph.anc[2], [R, A, B, C]);
+  assert.deepEqual(ph.depth, [0, 1, 2, 1]);
+  assert.deepEqual(ph.n_children, [2, 1, 0, 1]);
+  assert.deepEqual((ph.ic as number[]).map((x) => x + 0), [0, Math.log(2), Math.log(2), 0]); // |D| = 2, 1, 1, 2 of N_D = 2
+  assert.deepEqual(ph.b, [0.995, 0.5, 0.5, 0.995]);
+  assert.equal(ph.gloss[1], 'First sentence.');
+  assert.equal(glossOf(''), '');
+  assert.equal('ic' in seed.phenotypes, false, 'input seed is not mutated');
+});

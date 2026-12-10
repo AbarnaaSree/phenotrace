@@ -19,7 +19,7 @@ data:  ## download the pinned sources into data/raw (sha256 + size checked)
 seed:  ## build the deterministic Mode A seed into data/build
 	$(PY) pipeline/export_seed.py
 
-app:  ## build the web app with the seed and serve it at http://localhost:4180 (needs make seed)
+app:  ## build the web app with the committed seed and serve it at http://localhost:4180
 	cd $(WEB) && npm run build && npx vite preview --port 4180 --strictPort
 
 test-pipeline:
@@ -37,12 +37,14 @@ benchmark:  ## regenerate the public report from the committed per-case results 
 	$(PY) benchmark/export_ui_summary.py
 
 benchmark-dev:  ## Dev split only (tuning is already frozen in benchmark/tuning*.json)
-	$(PY) benchmark/cohort.py
+	$(PY) pipeline/export_prereg_seed.py
+	PT_SEED=data/build/seed-mode-a.prereg.json.gz $(PY) benchmark/cohort.py
 	$(PY) benchmark/run.py --split dev
 	$(PY) benchmark/stats.py --split dev --out data/build/dev_results
 
 reproduce:  ## re-run the frozen Test protocol from scratch on a fresh clone and compare with the committed summary
-	$(PY) benchmark/cohort.py
+	$(PY) pipeline/export_prereg_seed.py
+	PT_SEED=data/build/seed-mode-a.prereg.json.gz $(PY) benchmark/cohort.py
 	$(PY) benchmark/run.py --split test --reproduce
 	$(PY) benchmark/stats.py --split test --out data/build/repro
 	diff <(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("engine_rank_ms_node");print(json.dumps(d,indent=1))' benchmark/results/public/summary.json) \

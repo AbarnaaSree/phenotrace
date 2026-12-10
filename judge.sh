@@ -23,8 +23,8 @@ if [ -f data/seed/seed-mode-a.json.gz ] || [ -f data/build/seed-mode-a.json.gz ]
   flag=""; [ "$major" -lt 23 ] && flag="--experimental-strip-types"
   (cd apps/web && node $flag --no-warnings scripts/judge.ts) || fail=1
 else
-  skipped=" (steps 2-6 SKIPPED: seed not committed, M0-12 open)"
-  echo "SKIP  2-6 seed not committed (M0-12 open: HPO licence review). Run 'make data seed' to build it locally."
+  skipped=" (steps 2-6 SKIPPED: no seed)"
+  echo "SKIP  2-6 no seed in data/seed or data/build. Run 'make data seed' to build it."
 fi
 
 # 7) the public summary recomputed from the committed per-case CSV

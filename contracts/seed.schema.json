@@ -13,18 +13,13 @@
     "phenotypes": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["hpo_id", "label", "synonyms", "lay", "gloss", "ic", "b", "depth", "n_children", "anc"],
+      "required": ["hpo_id", "label", "synonyms", "lay", "definition"],
       "properties": {
         "hpo_id": { "type": "array", "items": { "type": "string", "pattern": "^HP:\\d{7}$" } },
         "label": { "type": "array", "items": { "type": "string" } },
         "synonyms": { "type": "array", "items": { "type": "string" }, "description": "Exact synonyms, pipe-joined." },
         "lay": { "type": "array", "items": { "type": "string" }, "description": "Layperson synonyms, pipe-joined; empty string when none." },
-        "gloss": { "type": "array", "items": { "type": "string" } },
-        "ic": { "type": "array", "items": { "type": "number" } },
-        "b": { "type": "array", "items": { "type": "number" } },
-        "depth": { "type": "array", "items": { "type": "integer" } },
-        "n_children": { "type": "array", "items": { "type": "integer" } },
-        "anc": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "description": "Reflexive ancestors." }
+        "definition": { "type": "array", "items": { "type": "string" }, "description": "The HPO definition as published; empty when there is none, or when it carries third-party disease identifiers (left out, not edited). The app derives gloss, ic, b, depth, n_children and anc on load (apps/web/src/worker/derive.ts)." }
       }
     },
     "is_a": {

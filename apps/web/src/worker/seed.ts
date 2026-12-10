@@ -6,6 +6,7 @@
 //   TX 1: Phenotype + IS_A                      -> onPhase1() (search unlocks)
 //   TX 2: diseases, edges, genes, :SeedMeta     -> complete
 // A crash between the two leaves no :SeedMeta {complete:true}, so prepareStore() resets and the boot reseeds.
+import { withDerived } from './derive.ts';
 import { inTx, rows, type RelateHandle } from './relateClient.ts';
 
 export interface Columnar {
@@ -123,7 +124,8 @@ export function applyOntology(db: RelateHandle, yaml: string): OntologyApplied {
 }
 
 /** Full seed into an empty store. Returns the ontology result, which is also stored on :SeedMeta. */
-export function seedDb(db: RelateHandle, seed: SeedJson, opts: SeedOptions): OntologyApplied {
+export function seedDb(db: RelateHandle, published: SeedJson, opts: SeedOptions): OntologyApplied {
+  const seed = withDerived(published);
   opts.onProgress?.('ontology', 0, 1);
   const onto = applyOntology(db, opts.yaml);
   rows(db, FULLTEXT);
