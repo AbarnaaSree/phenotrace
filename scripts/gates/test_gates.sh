@@ -40,6 +40,7 @@ n=$($PY "$HERE/license_gate.py" --root "$TMP/gitrepo" | grep -c 'tracked by git'
 expect 1 "offline: external URL in dist" $PY "$HERE/offline_gate.py" --root "$FIX/offline"
 expect 1 "cds-language: banned term" $PY "$HERE/cds_language.py" --root "$FIX/cds"
 expect 1 "cds-language: #1 near tied" $PY "$HERE/cds_language.py" --root "$FIX/cds_tied"
+expect 1 "cds-language: banned term in the recorded agent run" $PY "$HERE/cds_language.py" --root "$FIX/cds_agent"
 expect 1 "no-raw-execute: db.execute outside relateClient" "$HERE/no_raw_execute.sh" --root "$FIX/no_raw_execute"
 
 expect 1 "license: bare OMIM word and omim.org" $PY "$HERE/license_gate.py" --root "$FIX/license_word"
