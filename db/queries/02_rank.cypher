@@ -32,7 +32,8 @@ CALL (obs, excl) {
   RETURN d, w.delta AS pos, 0.0 AS neg, w
   UNION ALL
   UNWIND excl AS e
-  MATCH (ch:Phenotype) WHERE e.hpo_id IN ch.anc
+  MATCH (ch:Phenotype)-[:IS_A*0..]->(e)
+  WITH DISTINCT e, ch
   MATCH (ch)<-[r:HAS_PHENOTYPE]-(d:Disease)
   WITH e, d, max(r.freq) AS F
   WITH e, d, log(1.0 - F) - log(1.0 - e.b) AS l WHERE l < 0.0
