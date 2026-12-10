@@ -29,26 +29,42 @@ normal, Nager falls to 6th. The report does not say, so the agent left the case 
 
 ## How it uses Relate
 
-- **Use case:** a researcher has a set of findings that were seen and a set that were ruled out, and wants to know
-  which rare diseases fit and why. The answer lives in the relationships: a finding counts towards a disease when an
-  `IS_A` path links it to one of that disease's annotated findings.
-- **What the graph models:** `(:Phenotype)-[:IS_A]->(:Phenotype)` for the HPO tree (19,894 terms),
-  `(:Disease)-[:HAS_PHENOTYPE {freq}]->(:Phenotype)` and `(:Disease)-[:EXCLUDES_PHENOTYPE]->(:Phenotype)` for
-  4,355 Orphanet diseases, and `(:Disease)-[:ASSOCIATED_GENE]->(:Gene)`. The schema is declared in
-  [`db/phenotrace.ontology.yaml`](db/phenotrace.ontology.yaml) and every query is in [`db/queries/`](db/queries/).
-- **Mode:** a persistent store in the browser. Relate 1.6.0 (WebAssembly, in a worker) opens
-  `opfs://pt_<etl version>_<data mode>_<seed hash>` in the browser's origin-private file system. Private windows
-  without OPFS get an in-memory copy. The MCP server and `./judge.sh` load the same seed into an in-memory store
-  in Node.
-- **Why this mode:** the graph is built once and stays on the device, so later visits open it with no download
-  and no network, and the case you type stays in the tab. The one exception is live agent mode, which you turn on
-  with your own key: it sends your prompt and the tool results to the Anthropic API. Naming the store by the seed
-  hash means a new data build gets a new store and old ones are deleted.
-- **Where the data lives:** the seed is committed at `data/seed/seed-mode-a.json.gz` (1.7 MB, HPO content as
-  published), and the app writes the Relate store from it to OPFS on first load (Chrome DevTools, Application,
-  Storage). `make data seed` rebuilds the seed byte-for-byte from the pinned sources. See
-  [the data licences](THIRD_PARTY_LICENSES.md).
-- **Data mode, not storage mode:** "Mode A" below names the data set (Orphanet expert profiles), not a Relate mode.
+A researcher has findings that were seen and findings that were ruled out, and wants to know which rare diseases fit
+and why. The answer lives in the relationships: a finding counts towards a disease when an `IS_A` path links it to
+one of that disease's annotated findings.
+
+### Mode
+
+A persistent store in the browser. Relate 1.6.0 (WebAssembly, in a worker) opens
+`opfs://pt_<etl version>_<data mode>_<seed hash>` in the browser's origin-private file system. Private windows
+without OPFS get an in-memory copy. The MCP server and `./judge.sh` load the same seed into an in-memory store in
+Node. ("Mode A" elsewhere in this README names the data set, Orphanet expert profiles, not a Relate mode.)
+
+### Why this mode
+
+The graph is built once and stays on the device, so later visits open it with no download and no network, and the
+case you type stays in the tab. The one exception is live agent mode, which you turn on with your own key: it sends
+your prompt and the tool results to the Anthropic API. Naming the store by the seed hash means a new data build gets
+a new store and old ones are deleted.
+
+### What the graph models
+
+- `(:Phenotype)-[:IS_A]->(:Phenotype)`: the HPO tree, 19,894 terms.
+- `(:Disease)-[:HAS_PHENOTYPE {freq}]->(:Phenotype)` and `(:Disease)-[:EXCLUDES_PHENOTYPE]->(:Phenotype)`:
+  4,355 Orphanet diseases and their expert-curated profiles.
+- `(:Disease)-[:ASSOCIATED_GENE]->(:Gene)`: gene associations, shown as associations, never as causes.
+- `(:Case)-[:OBSERVED|EXCLUDED]->(:Phenotype)`: your case is written into the graph, and the ranking query starts
+  from it.
+
+The schema is declared in [`db/phenotrace.ontology.yaml`](db/phenotrace.ontology.yaml). The ranking, explanation,
+what-if, search and case queries are in [`db/queries/`](db/queries/); seeding and the agent tools build a few more
+inline (`apps/web/src/worker/seed.ts`, `apps/web/src/worker/engine.ts`, `mcp/tools.ts`).
+
+### Where the data lives
+
+The seed is committed at `data/seed/seed-mode-a.json.gz` (1.7 MB, HPO content as published). The app writes the
+Relate store from it to OPFS on first load: open Chrome DevTools, then Application, then Storage. `make data seed`
+rebuilds the seed byte-for-byte from the pinned sources. See [the data licences](THIRD_PARTY_LICENSES.md).
 
 ## Verify offline in seconds
 
@@ -210,7 +226,8 @@ Known approximations:
 
 ## Engineering receipts (headless Chrome, measured)
 
-These come from [the M0 receipts](docs/m0-receipts.json):
+These come from [the M0 receipts](docs/m0-receipts.json), measured on a local build. The hosted demo's cold load
+took about 6.5 s, because it downloads the seed and the WebAssembly over the network first.
 
 - Cold boot to ready: 3.8 s. That covers the download, the hash check and seeding two transactions into OPFS.
 - Warm reload to first ranking: 1.8 s.
@@ -221,6 +238,10 @@ These come from [the M0 receipts](docs/m0-receipts.json):
 Parity: the shipped worker code (Relate WASM) and the stdlib reference scorer `benchmark/oracle.py` agree on all
 215 parity cases, comparing scores to within 1e-9, witnesses, tie groups and pessimistic ranks. They also give
 identical gold ranks on all 1,508 Dev inputs.
+
+The frozen benchmark scored the pre-registered seed file, which stores the derived values (information content,
+ancestor sets) precomputed; the shipped seed leaves them out and the app computes them on load. The scoring inputs
+are the same: the reference scorer derives identical values on all 19,894 terms, and parity passes on both files.
 
 ## Presets
 

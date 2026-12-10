@@ -70,7 +70,7 @@ mcp:  ## run the PhenoTrace MCP server on stdio (needs make seed); see mcp/READM
 	node --experimental-strip-types mcp/server.ts
 
 test-mcp:  ## drive the MCP server over stdio like a client: every tool, write refusal, error results
-	node --test mcp/server.test.ts
+	$(NODE_TS) --test mcp/server.test.ts
 
 build-native:
 	@echo "The native Relate CLI demo is not built in this submission; the agent interface is mcp/ (make mcp)."
