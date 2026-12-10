@@ -5,7 +5,7 @@ import { bootNode } from './nodeEngine.ts';
 import { counts, extractGraph, MAX_NODES, MAX_ROWS } from '../src/worker/console.ts';
 import { agentHandlers, runAgentTool } from '../src/worker/agentTools.ts';
 import { blocks } from '../src/features/agent/blocks.ts';
-import { forceLayout, fit } from '../src/features/graph/layout.ts';
+import { forceLayout, fit, labelSides, placeLabels } from '../src/features/graph/layout.ts';
 import { StatementTimeout } from '../src/worker/relateClient.ts';
 
 const { engine, db } = await bootNode();
@@ -133,4 +133,20 @@ test('agent tools are refused while the user has a what-if open (worker guard re
   engine.whatIfBegin('wi');
   try { assert.equal(engine.inWhatIf, true); } finally { engine.whatIfDiscard(); }
   assert.equal(engine.inWhatIf, false);
+});
+
+test('labels: a hub\'s neighbours label outwards, and overlapping labels are left out', () => {
+  const pos = new Map([[0, { x: 0, y: 0 }], [1, { x: 300, y: 0 }], [2, { x: -300, y: 0 }], [3, { x: 0, y: 300 }], [4, { x: 304, y: 2 }]]);
+  const sides = labelSides(pos, [[0, 1], [0, 2], [0, 3], [0, 4]]);
+  assert.deepEqual(sides.get(1), { x: 1, y: 0 });
+  assert.deepEqual(sides.get(2), { x: -1, y: 0 });
+  assert.deepEqual(sides.get(3), { x: 0, y: 1 });
+  const items = [...pos].map(([id, p]) => ({ id, p, side: sides.get(id)!, text: `node ${id} label`, priority: id === 0 ? 4 : 1 }));
+  const spots = placeLabels(items, 10, 11.5, 1);
+  assert.equal((spots.get(1) ?? spots.get(4))?.anchor, 'start');
+  assert.equal(spots.get(2)?.anchor, 'end');
+  assert.equal(spots.get(3)?.anchor, 'middle');
+  // Node 4 sits on top of node 1: only one of the two keeps its label.
+  assert.equal(Number(spots.has(1)) + Number(spots.has(4)), 1);
+  assert.ok(spots.has(0));
 });
