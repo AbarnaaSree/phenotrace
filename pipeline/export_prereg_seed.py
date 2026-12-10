@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sys
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import BUILD, RAW  # noqa: E402
@@ -66,8 +67,9 @@ def main() -> int:
     blob = bytes(blob)
     got = hashlib.sha256(blob).hexdigest()
     if got != PREREG_SHA256:
-        print(f"export_prereg_seed: sha256 {got[:12]} differs from the pre-registered {PREREG_SHA256[:12]}",
-              file=sys.stderr)
+        print(f"export_prereg_seed: sha256 {got[:12]} differs from the pre-registered {PREREG_SHA256[:12]} "
+              f"(Python {sys.version.split()[0]}, zlib {zlib.ZLIB_RUNTIME_VERSION}; a different zlib can change the "
+              f"compressed bytes even when the content is identical)", file=sys.stderr)
         return 1
     PREREG_SEED.parent.mkdir(parents=True, exist_ok=True)
     PREREG_SEED.write_bytes(blob)

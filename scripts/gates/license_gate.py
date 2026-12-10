@@ -14,7 +14,7 @@ OMIM_ID = re.compile(r"OMIM:\d|OMIMPS:")
 # "omim" at the start of a word: OMIM, omim.org, OMIMPS. HPO wording that merely contains the letters, such as
 # "Hypomimic", "hypomimia" or "parasympathomimetic", is not an OMIM reference.
 OMIM_ANY = re.compile(r"\bomim", re.IGNORECASE)
-SCAN_DIRS = ("apps", "data/seed", "benchmark/results/public")
+SCAN_DIRS = ("apps", "data/seed", "benchmark/results/public", "benchmark/manifest", "benchmark/fixtures", "mcp", "contracts")
 SKIP_DIRS = {"node_modules", "vendor", ".git"}
 BINARY_EXT = {".wasm", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
               ".woff", ".woff2", ".ttf", ".otf", ".eot", ".pdf", ".zip", ".br"}

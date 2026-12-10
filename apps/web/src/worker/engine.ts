@@ -56,10 +56,6 @@ export class Engine {
     this.onto = onto;
   }
 
-  get inWhatIf(): boolean {
-    return this.tx !== null;
-  }
-
   /** True while a what-if transaction is open (guard() closes it on any error). */
   get whatIfOpen(): boolean {
     return this.tx !== null;

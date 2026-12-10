@@ -23,7 +23,7 @@ export function agentHandlers(engine: Engine, db: RelateHandle, engineMs: number
 
 /** Run one tool by name; unknown names and bad input come back as errors the model can read. */
 export function runAgentTool(h: Handlers, name: string, input: unknown): Json {
-  const fn = h[name];
+  const fn = Object.hasOwn(h, name) ? h[name] : undefined;
   if (!fn) throw new Error(`Unknown tool ${name}`);
   const args = typeof input === 'object' && input !== null && !Array.isArray(input) ? (input as Json) : {};
   return fn(args);

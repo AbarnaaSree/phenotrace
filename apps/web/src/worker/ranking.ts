@@ -27,7 +27,6 @@ export function plainLabel(t: { label: string; lay?: string | null; gloss?: stri
   return gloss && gloss.length <= MAX_GLOSS_LABEL ? gloss : t.label;
 }
 
-/** User text -> full-text query: up to six words, each as a prefix term ("long fingers" -> "long* fingers*"). */
 /** Light suffix stripping so inflected words still prefix-match ("downslanting eyes" -> "downslant* eye*"). */
 export function stem(w: string): string {
   for (const suf of ['ing', 'ed', 'es', 's']) {
@@ -40,6 +39,7 @@ function queryWords(text: string): string[] {
   return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).slice(0, 6).map(stem);
 }
 
+/** User text -> full-text query: up to six words, each as a prefix term ("long fingers" -> "long* fingers*"). */
 export function searchQuery(text: string): string {
   return queryWords(text).map((w) => `${w}*`).join(' ');
 }

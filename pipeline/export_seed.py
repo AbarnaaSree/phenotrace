@@ -133,8 +133,8 @@ def main() -> int:
     (out / f"seed-mode-{args.mode.lower()}.json.gz").write_bytes(blob)
     manifest = manifest_for(blob, args.mode, report["counts"])
     (out / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    write_jsonl(BUILD / "merge_conflicts.jsonl", report["conflicts"])
-    write_jsonl(BUILD / "rejects.jsonl", report["rejects"])
+    write_jsonl(out / "merge_conflicts.jsonl", report["conflicts"])
+    write_jsonl(out / "rejects.jsonl", report["rejects"])
     print(json.dumps({"seed_sha256": manifest["seed_sha256"], "seed_bytes": len(blob), **report["counts"]}, indent=1))
     return 0
 

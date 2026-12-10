@@ -24,6 +24,9 @@ export function createApi(): ApiHandle {
     listeners.forEach((fn) => fn(m));
   };
   worker.onerror = (e: ErrorEvent) => {
+    const err = new Error(e.message || 'The graph engine stopped.');
+    pending.forEach((p) => p.reject(err));
+    pending.clear();
     listeners.forEach((fn) => fn({ type: 'dead', message: e.message }));
   };
 

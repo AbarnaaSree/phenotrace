@@ -150,15 +150,16 @@ const METHODS: Record<string, Handler> = {
   console: (e, q: string, p: unknown) => e.console(q, p),
   agentTool: (e, name: string, input: unknown) => {
     // The handle has one transaction slot: an agent tool must not run inside (or abort) the user's open what-if.
-    if (e.inWhatIf) throw new Error('The user has a what-if open in the app; ask them to Discard or Keep it first.');
+    if (e.whatIfOpen) throw new Error('The user has a what-if open in the app; ask them to Discard or Keep it first.');
     return runAgentTool(tools as Handlers, name, input);
   },
 };
 
-// Search may run after phase 1, before the disease transaction commits; everything else waits for ready.
+// Every method waits for ready. Seeding runs synchronously on this thread, so a request sent after the 'phase' event
+// (which lets the UI accept search input early) is queued and answered as soon as the seed commits.
 self.onmessage = async (ev: MessageEvent<RpcRequest>) => {
   const { id, method, args } = ev.data;
-  const fn = METHODS[method];
+  const fn = Object.hasOwn(METHODS, method) ? METHODS[method] : undefined;
   if (!fn) return post({ id, ok: false, error: `Unknown method ${method}` });
   if (dead) return post({ id, ok: false, error: 'The engine stopped. Reload the page.' });
   try {
