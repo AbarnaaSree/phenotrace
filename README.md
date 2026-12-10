@@ -89,16 +89,18 @@ Each disease lists its **associated** genes from Orphanet. These are association
 
 ## Screenshots
 
-Real app, Mode A, Chrome at 1440×900, after the data loaded.
+Real app, Mode A, Chrome at 1440 px wide, after the data loaded.
 
 | | |
 |---|---|
-| ![Why for the top disease: each finding's IS_A path to the disease annotation it matched, with the Cypher drawer open showing the explain query, its classify badge (r, read-only) and the 44 applied ontology constraints](docs/media/01-why-swimlanes.png) | ![Case view: a published case profile with 5 findings and 8 ruled out, and the ranked diseases with tied ranks shown as =4](docs/media/02-case-ranking.png) |
-| Why, with the Cypher drawer | Case and ranking |
-| ![What-if: a Relate transaction is open (classify: w), one finding has been flipped to ruled out and the ranking has moved](docs/media/03-whatif-rollback.png) | ![Proof modal: the frozen Test results for PhenoTrace and the three baselines, the pre-registered contrast and the Mode A sentence](docs/media/04-proof.png) |
-| What-if inside a transaction | Proof |
-| ![The app after an offline reload: the top bar reads Network since ready: 0, device offline, and the ranking still works. The browser was set offline by Playwright; DevTools is not in the picture](docs/media/05-offline.png) | |
-| Offline reload | |
+| ![Graph console: the ORPHA:245 neighbourhood drawn as a graph, Nager syndrome in the middle with its findings and its gene SF3B4, Cleft palate selected with its properties in the side panel; classify r, ran read-only, 30 rows in 2.3 ms](docs/media/06-graph-console.png) | ![Agent replay: the agent's ranking table, why each disease scores, the two what-if tests on the upper jaw and on head size, and its one question back](docs/media/08-agent-replay.png) |
+| Graph console on the Relate graph in the tab | The agent's question, from 19 tool calls on the graph |
+| ![Why for the top disease: each finding's IS_A path to the disease annotation it matched, every lane converging on Wolf-Hirschhorn syndrome, and the score adding up exactly](docs/media/01-why-swimlanes.png) | ![A write in the console: classify rw, ran in a transaction and rolled back; node, relationship, index and constraint counts are the same as before](docs/media/07-graph-rollback.png) |
+| Why: the connected context behind one score | A write, rolled back, with the counts as proof |
+| ![Case view: a published case profile with 5 findings and 8 ruled out, and the ranked diseases with tied ranks shown as =4](docs/media/02-case-ranking.png) | ![What-if: a Relate transaction is open (classify: w), one finding has been flipped to ruled out and the ranking has moved](docs/media/03-whatif-rollback.png) |
+| Case and ranking | What-if inside a transaction |
+| ![The app after an offline reload: the top bar reads Network since ready: 0, device offline, and the ranking still works. The browser was set offline by Playwright; DevTools is not in the picture](docs/media/05-offline.png) | ![Proof modal: the frozen Test results for PhenoTrace and the three baselines, the pre-registered contrast and the Mode A sentence](docs/media/04-proof.png) |
+| Offline reload | Proof |
 
 ## Relate 1.6 features used
 
