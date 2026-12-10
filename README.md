@@ -40,8 +40,9 @@ normal, Nager falls to 6th. The report does not say, so the agent left the case 
   without OPFS get an in-memory copy. The MCP server and `./judge.sh` load the same seed into an in-memory store
   in Node.
 - **Why this mode:** the graph is built once and stays on the device, so later visits open it with no download
-  and no network, and the case you type never leaves the tab. Naming the store by the seed hash means a new data
-  build gets a new store and old ones are deleted.
+  and no network, and the case you type stays in the tab. The one exception is live agent mode, which you turn on
+  with your own key: it sends your prompt and the tool results to the Anthropic API. Naming the store by the seed
+  hash means a new data build gets a new store and old ones are deleted.
 - **Where the data lives:** `make data seed` builds the seed at `data/build/seed-mode-a.json.gz`, and the app
   writes the Relate store to OPFS on first load (Chrome DevTools, Application, Storage). Neither is committed yet:
   both are derived from HPO, whose licence review (M0-12) is open. See [the data licences](THIRD_PARTY_LICENSES.md).
