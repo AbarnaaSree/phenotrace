@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "phenotrace": {
+      "command": "node",
+      "args": ["--experimental-strip-types", "mcp/server.ts"]
+    }
+  }
+}

@@ -11,7 +11,7 @@ interface Props {
 
 const STEPS = [
   { title: '1 of 4 · Load a case', body: 'We load the first published case profile. Present findings are teal, ruled-out findings are crimson.' },
-  { title: '2 of 4 · Why', body: 'The top result opens in Why. Each lane is one finding, and the lane scores add up to the total.' },
+  { title: '2 of 4 · Why', body: 'The top result opens in Why. The graph follows each finding along its IS_A path to the disease, and the parts add up to the score.' },
   { title: '3 of 4 · What-if', body: 'Start a what-if, click a finding to flip it, then press Discard (rollback). Or let us do it for you.' },
   { title: '4 of 4 · Cypher and network', body: 'The Cypher drawer shows the query that just ran. The counter in the top bar stays at its value: nothing leaves this browser.' },
 ];

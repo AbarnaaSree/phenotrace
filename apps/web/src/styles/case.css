@@ -53,3 +53,44 @@
 .replay.bad { border-color: var(--crimson); background: var(--crimson-bg); }
 
 @media (max-width: 1100px) { .case-grid { grid-template-columns: 1fr; } }
+
+/* Why: connected-context graph */
+.pgraph { margin: 0; padding: 12px 14px 6px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(180deg, #fbfdfd, var(--bg)); }
+.pgraph figcaption { font-size: 12.5px; margin-bottom: 4px; }
+.pgraph svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+.pg-col { font-size: 11px; font-weight: 650; fill: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.pg-node rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+.pg-node text { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.pg-node.finding rect { fill: var(--teal-bg); stroke: var(--teal); }
+.pg-node.via rect, .pg-node.more rect { fill: #f2f5ff; stroke: #5b6fb8; stroke-dasharray: 0; }
+.pg-node.via text, .pg-node.more text { font-size: 11.5px; font-weight: 550; fill: #2f3f7a; }
+.pg-node.matched rect { fill: var(--bg); stroke: var(--teal); }
+.pg-node.excluded rect { fill: var(--crimson-bg); stroke: var(--crimson); }
+.pg-node.excluded text { fill: #7d0d2c; }
+.pg-node.disease rect { fill: var(--ink); stroke: var(--ink); }
+.pg-node.disease text { fill: #fff; font-size: 13px; }
+.pg-node.disease .pg-score { fill: #9fe3dc; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pg-node { animation: pg-in 360ms ease-out both; }
+.pg-edge { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pg-draw 700ms ease-out forwards; }
+.pg-edge.isa { stroke: #5b6fb8; }
+.pg-edge.score { stroke: var(--teal); opacity: 0.85; }
+.pg-edge.penalty { stroke: var(--crimson); opacity: 0.85; }
+.pg-elabel { font-size: 10.5px; font-family: var(--mono); fill: var(--muted); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.pg-elabel.score { fill: #08544f; font-weight: 700; }
+.pg-elabel.penalty { fill: var(--crimson); font-weight: 700; }
+.pg-elabel.isa { fill: #2f3f7a; }
+@keyframes pg-draw { to { stroke-dashoffset: 0; } }
+@keyframes pg-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pg-edge { stroke-dashoffset: 0; } }
+.card .cite { font-size: 11px; }
+.pg-edge.same { stroke: var(--teal); opacity: 0.5; }
+.pg-elabel.same { fill: #08544f; }
+.pg-node.expected rect { fill: var(--bg); stroke: var(--crimson); stroke-dasharray: 4 3; }
+.pg-node.expected text { fill: #7d0d2c; font-weight: 550; }
+.pg-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--muted); margin: 2px 0 4px; }
+.pg-legend .sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.pg-legend .sw.score { background: var(--teal); }
+.pg-legend .sw.penalty { background: var(--crimson); }
+.pg-legend .sw.isa { background: #5b6fb8; }
+@media (prefers-reduced-motion: reduce) { .pg-node { animation: none; } }
+.chipwrap { border-radius: 14px; } .chip { text-align: left; }

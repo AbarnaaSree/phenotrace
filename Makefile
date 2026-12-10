@@ -5,7 +5,7 @@ NODE_MAJOR := $(shell node -p 'process.versions.node.split(".")[0]' 2>/dev/null 
 NODE_TS := node $(if $(filter 1,$(shell [ $(NODE_MAJOR) -lt 23 ] && echo 1)),--experimental-strip-types,) --no-warnings
 WEB := apps/web
 
-.PHONY: bootstrap data seed test-pipeline test-worker parity benchmark benchmark-dev reproduce verify-m0 e2e gates ci build-native
+.PHONY: bootstrap data seed test-pipeline test-worker test-mcp mcp parity benchmark benchmark-dev reproduce verify-m0 e2e gates ci build-native
 
 bootstrap:  ## verify the vendored Relate 1.6.0 package and install JS dependencies
 	cd vendor && shasum -a 256 -c SHA256SUMS
@@ -58,8 +58,14 @@ gates:
 	sh scripts/gates/no_raw_execute.sh
 	cd $(WEB) && npm run build && cd ../.. && $(PY) scripts/gates/offline_gate.py
 
-ci: gates test-pipeline test-worker parity e2e
+ci: gates test-pipeline test-worker test-mcp parity e2e
 	./judge.sh
 
+mcp:  ## run the PhenoTrace MCP server on stdio (needs make seed); see mcp/README.md
+	node --experimental-strip-types mcp/server.ts
+
+test-mcp:  ## drive the MCP server over stdio like a client: every tool, write refusal, error results
+	node --test mcp/server.test.ts
+
 build-native:
-	@echo "Tier 2 (native CLI and MCP) is not built in this submission; see README."
+	@echo "The native Relate CLI demo is not built in this submission; the agent interface is mcp/ (make mcp)."

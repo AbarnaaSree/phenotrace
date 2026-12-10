@@ -1,6 +1,6 @@
 """Wording gate: banned clinical-decision-support vocabulary in app source and README.
 
-Scans apps/web/src/** and README.md. The RUO sentences in cds_allowlist.txt are
+Scans apps/web/src/**, mcp/** (agent-facing tool text) and README.md. The RUO sentences in cds_allowlist.txt are
 stripped from a line before matching. Also bans a literal "#1" within 40 chars of
 the word "tied" (never rank #1 for a tied disease).
 
@@ -26,6 +26,11 @@ def targets(root):
         for p in sorted(src.rglob("*")):
             if p.is_file() and p.suffix not in BINARY_EXT \
                     and not (set(p.relative_to(src).parts[:-1]) & SKIP_DIRS):
+                yield p
+    mcp = root / "mcp"
+    if mcp.is_dir():
+        for p in sorted(mcp.rglob("*")):
+            if p.is_file() and p.suffix not in BINARY_EXT:
                 yield p
     readme = root / "README.md"
     if readme.is_file():

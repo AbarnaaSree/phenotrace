@@ -58,6 +58,11 @@ export class Engine {
     return this.tx !== null;
   }
 
+  /** True while a what-if transaction is open (guard() closes it on any error). */
+  get whatIfOpen(): boolean {
+    return this.tx !== null;
+  }
+
   search(text: string): SearchHit[] {
     const q = searchQuery(text);
     if (!q) return [];

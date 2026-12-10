@@ -23,6 +23,11 @@ test('seed: complete marker, counts and ontology applied', () => {
 
 test('search finds seizure and layperson synonyms', () => {
   assert.ok(engine.search('seiz').slice(0, 3).some((h) => h.hpo_id === 'HP:0001250'));
+  // inflected words still match: "downslanting" -> Downslanted palpebral fissures, not "Red eye"
+  assert.equal(engine.search('downslanting eyes')[0]?.hpo_id, 'HP:0000494');
+  assert.ok(engine.search('seizures').slice(0, 3).some((h) => h.hpo_id === 'HP:0001250'));
+  // plural queries still reach the exact/prefix tiers through the stemmed form
+  assert.ok(engine.search('cleft palates').slice(0, 2).some((h) => h.hpo_id === 'HP:0000175'));
   assert.ok(engine.search('long fingers').slice(0, 3).some((h) => h.hpo_id === 'HP:0100807' || h.hpo_id === 'HP:0001166'));
 });
 
@@ -114,4 +119,14 @@ test('what-if flip rejects a term that is not in the source state', () => {
   engine.whatIfBegin('t8');
   assert.throws(() => engine.whatIfFlip('HP:0000365', 'excluded'), /not present/);
   assert.equal(engine.whatIfDiscard().identical, true);
+});
+
+test('plainLabel: layperson term, then a chip-length gloss, else the label (never a paragraph)', async () => {
+  const { plainLabel, MAX_GLOSS_LABEL } = await import('../src/worker/ranking.ts');
+  assert.equal(plainLabel({ label: 'Seizure', lay: 'Fits|Convulsions', gloss: 'x' }), 'Fits');
+  assert.equal(plainLabel({ label: 'Tremor', lay: null, gloss: 'Shaking' }), 'Shaking');
+  const long = 'Characteristic neurologic anomaly resulting from degeneration of dopamine-generating cells.';
+  assert.ok(long.length > MAX_GLOSS_LABEL);
+  assert.equal(plainLabel({ label: 'Parkinsonism', lay: null, gloss: long }), 'Parkinsonism');
+  assert.equal(plainLabel({ label: 'Ataxia', lay: '', gloss: '' }), 'Ataxia');
 });

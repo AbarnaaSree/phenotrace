@@ -3,7 +3,7 @@ import type { Workbench } from '../../state/workbench';
 import { ContradictionBanner } from './ContradictionBanner';
 import { FindingChips } from './FindingChips';
 import { GeneStrip } from './GeneStrip';
-import { PRESETS, PresetCards } from './PresetCards';
+import { PRESETS, PresetCards, reportedDisease } from './PresetCards';
 import { ResultsTable } from './ResultsTable';
 import { SearchBox } from './SearchBox';
 
@@ -30,6 +30,7 @@ function ResultsSkeleton() {
 
 export function CaseView({ api, wb, searchReady, ready }: Props) {
   const onLoad = (p: (typeof PRESETS)[number]) => void wb.loadCase(p.observed, p.excluded, p.preset_id);
+  const reportedId = reportedDisease(wb.presetId);
   return (
     <div className="case-grid">
       <div className="stack">
@@ -65,7 +66,7 @@ export function CaseView({ api, wb, searchReady, ready }: Props) {
         )}
         {ready && wb.rank && (
           <>
-            <ResultsTable rank={wb.rank} observedCount={wb.obs.length} onWhy={wb.openWhy} />
+            <ResultsTable rank={wb.rank} observedCount={wb.obs.length} onWhy={wb.openWhy} reportedId={reportedId} />
             <GeneStrip genes={wb.rank.genes} />
           </>
         )}

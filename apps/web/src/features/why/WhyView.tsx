@@ -4,6 +4,7 @@ import type { Explanation, ExplainLane, PhenoApi, RankResult } from '@contracts/
 import { CASE_ID } from '../../state/constants';
 import { plain, signed } from '../../state/format';
 import type { Workbench } from '../../state/workbench';
+import { PathGraph } from './PathGraph';
 
 function Lane({ lane, wb, disease, genes }: { lane: ExplainLane; wb: Workbench; disease: string; genes: string }) {
   const k = lane.path.length - 1;
@@ -39,17 +40,20 @@ interface Props {
 export function WhyView({ api, wb, rank, ready }: Props) {
   const [ex, setEx] = useState<Explanation | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const id = wb.whyDisease;
+  // Explain the picked disease while it is still in the ranking; otherwise the top result (never an empty page).
+  const picked = wb.whyDisease && rank?.diseases.some((d) => d.id === wb.whyDisease) ? wb.whyDisease : null;
+  const id = picked ?? rank?.diseases[0]?.id ?? null;
   const { ensureTerms, noteQuery } = wb;
 
   useEffect(() => {
     if (!ready || !id) return;
     let live = true;
+    setErr(null);
     api.explain(CASE_ID, id).then((e) => {
       if (!live) return;
       setEx(e);
       noteQuery('explain');
-      ensureTerms([...e.lanes.flatMap((l) => [l.obs, l.matched]), ...e.penalties.map((p) => p.excl)]);
+      ensureTerms([...e.lanes.flatMap((l) => [l.obs, l.matched, ...l.path]), ...e.penalties.map((p) => p.excl)]);
     }).catch((e: unknown) => live && setErr(e instanceof Error ? e.message : String(e)));
     return () => { live = false; };
   }, [api, id, ready, rank, ensureTerms, noteQuery]);
@@ -58,7 +62,7 @@ export function WhyView({ api, wb, rank, ready }: Props) {
     return (
       <div className="stack">
         <h2>Why this ranking</h2>
-        <p className="muted">Open a result on the Case step with its Why button to see how each finding adds to the score.</p>
+        <p className="muted">Load a published case or add findings on the Case step; this page then shows how each finding connects to a disease.</p>
         <button className="btn" onClick={() => wb.setStop('case')}>Go to Case</button>
       </div>
     );
@@ -66,22 +70,26 @@ export function WhyView({ api, wb, rank, ready }: Props) {
   const row = rank?.diseases.find((d) => d.id === id);
   const genes = row?.genes.join(', ') ?? '';
   const name = row?.name ?? id;
-  const laneSum = ex?.lanes.reduce((s, l) => s + l.delta, 0) ?? 0;
-  const penSum = ex?.penalties.reduce((s, p) => s + p.pen, 0) ?? 0;
+  // Never draw the previous disease's explanation under a new heading while the next one loads.
+  const shown = ex && ex.diseaseId === id ? ex : null;
+  const laneSum = shown?.lanes.reduce((s, l) => s + l.delta, 0) ?? 0;
+  const penSum = shown?.penalties.reduce((s, p) => s + p.pen, 0) ?? 0;
 
   return (
     <div className="stack">
-      <h2>Why {name} scores {ex ? plain(ex.score) : '...'}</h2>
+      <h2>Why {name} scores {shown ? plain(shown.score) : '...'}</h2>
       {err && <div className="banner crimson" role="alert">{err}</div>}
-      {ex && (
+      {shown && (
         <>
-          <div className={`replay${ex.replayOk ? '' : ' bad'}`} data-testid="replay">
-            <Check size={16} aria-hidden style={{ verticalAlign: -3 }} /> baseline {plain(ex.baseline)} + lanes {signed(laneSum)} + penalties {signed(penSum)} = score {plain(ex.score)} {ex.replayOk ? '✓' : '(does not add up)'}
+          <div className={`replay${shown.replayOk ? '' : ' bad'}`} data-testid="replay">
+            <Check size={16} aria-hidden style={{ verticalAlign: -3 }} /> baseline {plain(shown.baseline)} + lanes {signed(laneSum)} + penalties {signed(penSum)} = score {plain(shown.score)} {shown.replayOk ? '✓' : '(does not add up)'}
           </div>
+          <PathGraph ex={shown} label={wb.label} disease={name} />
+          <h3>Per-finding contributions</h3>
           <section>
-            {ex.lanes.length === 0 && <p className="muted">No finding matched this disease.</p>}
-            {ex.lanes.map((l) => <Lane key={l.obs} lane={l} wb={wb} disease={name} genes={genes} />)}
-            {ex.penalties.map((p) => (
+            {shown.lanes.length === 0 && <p className="muted">No finding matched this disease.</p>}
+            {shown.lanes.map((l) => <Lane key={l.obs} lane={l} wb={wb} disease={name} genes={genes} />)}
+            {shown.penalties.map((p) => (
               <div className="lane" key={p.excl} data-testid="penalty-lane">
                 <div className="node crimson"><span>Ruled out</span><b>{wb.label(p.excl)}</b></div>
                 <ArrowRight className="arrow" size={16} aria-hidden />

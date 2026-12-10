@@ -6,12 +6,17 @@ score traceable through the HPO graph.
 
 **Research use only — not for diagnosis.**
 
+![Real app, Mode A, warm reload: a published case profile is picked, the ranking appears with the paper's disease at
+rank 2, then Why draws each finding's IS_A path to the disease](docs/media/demo.gif)
+
+*Real app, Mode A, recorded from a local build (about 9 s). Hosted demo: held until the HPO licence review (M0-12).*
+
 - **Status:** Live (Tier 1). The hosted demo and the committed seed are held until the HPO licence review (M0-12) is
   done. See [the data licences](THIRD_PARTY_LICENSES.md).
 - **Last reviewed:** 2026-12-10
 - **Tested in:** Chrome only. Safari and Firefox are untested.
 
-## Verify in 15 seconds
+## Verify: build the seed once, then check offline in seconds
 
 ```bash
 make bootstrap        # verify the vendored Relate 1.6.0 WASM and install JS dependencies
@@ -22,6 +27,25 @@ make data seed        # download the pinned sources (checked by SHA-256) and bui
 `./judge.sh` ran in 6 s on the build machine (all 7 steps PASS). Without a seed it still checks the hashes and the
 benchmark recomputation, and it labels steps 2–6 as skipped rather than passed. Add `./judge.sh --web` to also run
 the Playwright offline reload.
+
+If `make data` fails with `CERTIFICATE_VERIFY_FAILED` (macOS with the python.org installer), point Python at a CA
+bundle and run it again: `export SSL_CERT_FILE=$(python3 -m certifi)`, or run `Install Certificates.command` from
+the Python folder in Applications.
+
+## What it does
+
+1. You enter the findings you observed and the findings you ruled out, or pick one of six presets.
+2. Your browser loads the HPO graph (19,894 terms) and 4,355 Orphanet rare diseases into
+   [Relate](https://www.npmjs.com/package/@relate/relate-wasm) running as WebAssembly in a worker. It stores them in
+   OPFS and makes no server calls. After the first visit, a service worker serves the app offline.
+3. A Cypher query ranks every disease with at least one matching finding (Query 2 in `db/queries/02_rank.cypher`).
+4. **Why** draws the connected context as a graph: each finding follows its `IS_A` path through HPO to the disease
+   annotation it matched, and every lane converges on the disease, weighted by what it added. The lanes plus the
+   ruled-out penalties replay to the exact score.
+5. **What-if** opens a Relate transaction, flips a finding between present and ruled out, re-ranks, and then either
+   discards (rollback, with a digest check that the ranking is identical) or keeps the change.
+
+Each disease lists its **associated** genes from Orphanet. These are associations, not causal claims.
 
 ## Proof: what the benchmark measured
 
@@ -45,22 +69,55 @@ semantic similarity (B4). [The full report](benchmark/results/public/summary.md)
 optimistic ranks and the breakdown by whether a paper is cited in HPOA. To recompute it from the per-case CSV, run
 `make benchmark`.
 
-An exploratory analysis on the Dev split only, run after the Test run, explains most of the gap. See the
-[limitations](docs/limitations.md).
+An exploratory analysis on the Dev split only, run after the Test run, points at the ruled-out penalty rather than
+the graph walk: with every ruled-out finding removed, Dev R@1 rises from 25.6% to 40.5% (Regime A). It is not a
+pre-registered result and is not claimed from this Test run. See the [limitations](docs/limitations.md).
 
-## What it does
+## Screenshots
 
-1. You enter the findings you observed and the findings you ruled out, or pick one of six presets.
-2. Your browser loads the HPO graph (19,894 terms) and 4,355 Orphanet rare diseases into
-   [Relate](https://www.npmjs.com/package/@relate/relate-wasm) running as WebAssembly in a worker. It stores them in
-   OPFS and makes no server calls. After the first visit, a service worker serves the app offline.
-3. A Cypher query ranks every disease with at least one matching finding (Query 2 in `db/queries/02_rank.cypher`).
-4. **Why** shows, for each finding, which disease feature it matched through `IS_A` and how much that match added.
-   The lanes plus the ruled-out penalties replay to the exact score.
-5. **What-if** opens a Relate transaction, flips a finding between present and ruled out, re-ranks, and then either
-   discards (rollback, with a digest check that the ranking is identical) or keeps the change.
+Real app, Mode A, Chrome at 1440×900, after the data loaded.
 
-Each disease lists its **associated** genes from Orphanet. These are associations, not causal claims.
+| | |
+|---|---|
+| ![Why for the top disease: each finding's IS_A path to the disease annotation it matched, with the Cypher drawer open showing the explain query, its classify badge (r, read-only) and the 44 applied ontology constraints](docs/media/01-why-swimlanes.png) | ![Case view: a published case profile with 5 findings and 8 ruled out, and the ranked diseases with tied ranks shown as =4](docs/media/02-case-ranking.png) |
+| Why, with the Cypher drawer | Case and ranking |
+| ![What-if: a Relate transaction is open (classify: w), one finding has been flipped to ruled out and the ranking has moved](docs/media/03-whatif-rollback.png) | ![Proof modal: the frozen Test results for PhenoTrace and the three baselines, the pre-registered contrast and the Mode A sentence](docs/media/04-proof.png) |
+| What-if inside a transaction | Proof |
+| ![The app after an offline reload: the top bar reads Network since ready: 0, device offline, and the ranking still works. The browser was set offline by Playwright; DevTools is not in the picture](docs/media/05-offline.png) | |
+| Offline reload | |
+
+## Relate 1.6 features used
+
+| Feature | Where |
+|---|---|
+| Case-in-graph ranking: Query 2 walks `IS_A` from the case's findings | [`db/queries/02_rank.cypher`](db/queries/02_rank.cypher) |
+| Transaction what-if: `begin` / `rollback` / `commit`, digest check after rollback | [`apps/web/src/worker/engine.ts`](apps/web/src/worker/engine.ts), [`db/queries/05_flip.cypher`](db/queries/05_flip.cypher) |
+| Ontology Graph Spec 1.2.0 applied in the browser | [`db/phenotrace.ontology.yaml`](db/phenotrace.ontology.yaml) |
+| `db.classify` badge (r for reads, w for the flip) | [`apps/web/src/worker/relateClient.ts`](apps/web/src/worker/relateClient.ts) |
+| Full-text search, `db.index.fulltext.queryNodes` | [`db/queries/08_search.cypher`](db/queries/08_search.cypher) |
+| OPFS store, two-transaction seed with a `:SeedMeta` marker, Web Lock | [`apps/web/src/worker/seed.ts`](apps/web/src/worker/seed.ts), [`apps/web/src/worker/relate.worker.ts`](apps/web/src/worker/relate.worker.ts) |
+| Service worker for offline reload | [`apps/web/public/sw.js`](apps/web/public/sw.js) |
+| Local only: MCP server for agents over the same engine | [`mcp/`](mcp/README.md) |
+
+## Use it from an AI agent (MCP)
+
+The same engine, seed and Cypher run behind an MCP server, so an agent such as Claude Code can work a case the way a
+researcher would: map plain words to HPO terms, rank, read the `IS_A` paths behind the top scores, ask the graph which
+finding would best separate the leaders, and test that finding inside a Relate transaction that is always rolled
+back.
+
+```bash
+make mcp        # stdio MCP server; Claude Code picks it up from .mcp.json in the repository root
+make test-mcp   # drives the server as a client: every tool, the work_case prompt, rollback, write refusal
+```
+
+In [a recorded two-turn run](docs/agent/transcript.md), Claude Code got the featured published case in plain words
+and no list of steps. It chose 19 tool calls: mapped the words to HPO, ranked, read the `IS_A` paths behind the top
+two scores, asked the graph which findings would raise each leader, and tested the two strongest in rolled-back
+what-ifs. It then asked one question (is the upper jaw described?). Told that the report does not say, it kept the
+finding out of both lists ("not mentioned is not the same as ruled out") and called the case an unresolved near-tie.
+One case is an illustration, not evidence of accuracy; the benchmark above is. Setup and the tool list are in
+[the MCP guide](mcp/README.md).
 
 ## How the score works
 
@@ -86,8 +143,8 @@ Known approximations:
 
 These come from [the M0 receipts](docs/m0-receipts.json):
 
-- Cold boot to ready: 3.7 s. That covers the download, the hash check and seeding two transactions into OPFS.
-- Warm reload to first ranking: 1.9 s.
+- Cold boot to ready: 3.8 s. That covers the download, the hash check and seeding two transactions into OPFS.
+- Warm reload to first ranking: 1.8 s.
 - Ranking: p50 97 ms and p95 224 ms over 31 cases. With three broad ruled-out terms, p95 is 197 ms.
 - Search: warm p95 4 ms.
 - A second tab seeds an in-memory copy and keeps working.
@@ -111,6 +168,7 @@ interface; they are not evidence.
 | `apps/web/` | Vite and React app; `src/worker/` holds the Relate worker and engine |
 | `benchmark/` | Pre-registration, cohort, oracle, baselines, statistics, public results |
 | `contracts/` | Seed schema and worker RPC contract |
+| `mcp/` | MCP server for AI agents over the same engine (no SDK dependency) |
 | `scripts/gates/` | CI gates: licence, offline, language, no raw execute |
 | `docs/` | Plan, M0 receipts, architecture, limitations |
 
@@ -121,13 +179,14 @@ interface; they are not evidence.
 | `make bootstrap` | Verify the vendored WASM and install JS dependencies |
 | `make data seed` | Download the pinned sources and build the seed |
 | `make test-pipeline test-worker` | ETL rule tests and worker unit tests (Node, real WASM) |
+| `make mcp test-mcp` | Run the MCP server for agents; drive it over stdio in a test |
 | `make parity` | Relate WASM vs `oracle.py` on the plan §4.3 cases |
 | `make e2e` | Playwright at 1440 and 1280 px, including the offline reload |
 | `make verify-m0` | M0 receipts in headless Chrome |
 | `make benchmark` | Recompute the public report from the committed per-case CSV |
 | `make reproduce` | Re-run the frozen Test protocol from scratch and compare |
 
-Tier 2 (native CLI and MCP) and Mode B (local, OMIM) are not built.
+The native Relate CLI demo and Mode B (local, OMIM) are not built.
 
 ## Licences
 
