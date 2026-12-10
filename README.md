@@ -44,6 +44,12 @@ the Python folder in Applications.
    ruled-out penalties replay to the exact score.
 5. **What-if** opens a Relate transaction, flips a finding between present and ruled out, re-ranks, and then either
    discards (rollback, with a digest check that the ranking is identical) or keeps the change.
+6. **Graph** is a Cypher console on the same in-tab graph. Relate's `db.classify` runs first: reads run read-only;
+   anything else (writes, schema changes) runs inside a transaction that is always rolled back, and node,
+   relationship, index and constraint counts before and after prove it. Results show as a graph you can pan, zoom
+   and expand node by node, as a table, and as the plan Relate chose (for example the range index it seeks).
+7. **Agent** lets Claude work a case with the six MCP tools, each one running on the graph in your tab. Replay needs
+   no key; live mode uses your own Anthropic key ([Agent in the app](#agent-in-the-app-bring-your-own-key)).
 
 Each disease lists its **associated** genes from Orphanet. These are associations, not causal claims.
 
@@ -94,6 +100,8 @@ Real app, Mode A, Chrome at 1440×900, after the data loaded.
 | Transaction what-if: `begin` / `rollback` / `commit`, digest check after rollback | [`apps/web/src/worker/engine.ts`](apps/web/src/worker/engine.ts), [`db/queries/05_flip.cypher`](db/queries/05_flip.cypher) |
 | Ontology Graph Spec 1.2.0 applied in the browser | [`db/phenotrace.ontology.yaml`](db/phenotrace.ontology.yaml) |
 | `db.classify` badge (r for reads, w for the flip) | [`apps/web/src/worker/relateClient.ts`](apps/web/src/worker/relateClient.ts) |
+| Cypher console: classify first, read-only reads, writes and schema changes rolled back, the plan, `db.schema.visualization()` | [`apps/web/src/worker/console.ts`](apps/web/src/worker/console.ts), [`apps/web/src/features/graph/`](apps/web/src/features/graph/GraphView.tsx) |
+| In-app agent: the MCP tools run in the browser worker | [`apps/web/src/worker/agentTools.ts`](apps/web/src/worker/agentTools.ts), [`apps/web/src/features/agent/`](apps/web/src/features/agent/AgentView.tsx) |
 | Full-text search, `db.index.fulltext.queryNodes` | [`db/queries/08_search.cypher`](db/queries/08_search.cypher) |
 | OPFS store, two-transaction seed with a `:SeedMeta` marker, Web Lock | [`apps/web/src/worker/seed.ts`](apps/web/src/worker/seed.ts), [`apps/web/src/worker/relate.worker.ts`](apps/web/src/worker/relate.worker.ts) |
 | Service worker for offline reload | [`apps/web/public/sw.js`](apps/web/public/sw.js) |
@@ -118,6 +126,27 @@ what-ifs. It then asked one question (is the upper jaw described?). Told that th
 finding out of both lists ("not mentioned is not the same as ruled out") and called the case an unresolved near-tie.
 One case is an illustration, not evidence of accuracy; the benchmark above is. Setup and the tool list are in
 [the MCP guide](mcp/README.md).
+
+## Agent in the app (bring your own key)
+
+Step 5, **Agent**, has two modes.
+
+- **Replay a recorded run (no key).** The words are those of [the recorded run](docs/agent/transcript.md); its 19
+  tool calls are re-run in your tab, so every result you see is computed live. No network.
+- **Live, with your Anthropic key.** Open the **Live, with your Anthropic key** tab, paste a key from the
+  [Claude Console](https://platform.claude.com/), and press **Run** on the prefilled case (or type your own).
+
+| | |
+|---|---|
+| Provider | Anthropic, Claude Messages API, called from the browser |
+| Model | `claude-opus-5-5` by default; `claude-sonnet-5-5` and `claude-haiku-5-5` in the menu |
+| Where the key goes | The **Anthropic API key** field in step 5. It is held in the page's memory only: never stored, never logged, gone on reload |
+| What leaves the tab | Your messages, the tool results and the key, to `https://api.anthropic.com` only (the page's CSP allows no other origin). The graph and every tool call still run in the tab |
+| Cost | Billed to your key. The recorded case took 19 tool calls over a few model turns |
+
+The tools are exactly the MCP server's ([`mcp/tools.ts`](mcp/tools.ts)): `graph_query` refuses anything Relate
+does not classify as a read, and `what_if` always rolls back. Model text is not checked by the app; the tool results
+are. The rest of the app never touches the network, and the offline tests run with live mode unused.
 
 ## How the score works
 
@@ -168,7 +197,7 @@ interface; they are not evidence.
 | `apps/web/` | Vite and React app; `src/worker/` holds the Relate worker and engine |
 | `benchmark/` | Pre-registration, cohort, oracle, baselines, statistics, public results |
 | `contracts/` | Seed schema and worker RPC contract |
-| `mcp/` | MCP server for AI agents over the same engine (no SDK dependency) |
+| `mcp/` | MCP server for AI agents over the same engine (no SDK dependency); the in-app agent reuses its tools |
 | `scripts/gates/` | CI gates: licence, offline, language, no raw execute |
 | `docs/` | Plan, M0 receipts, architecture, limitations |
 
@@ -187,6 +216,14 @@ interface; they are not evidence.
 | `make reproduce` | Re-run the frozen Test protocol from scratch and compare |
 
 The native Relate CLI demo and Mode B (local, OMIM) are not built.
+
+## Reused code and AI use
+
+- Relate is the published `@relate/relate-wasm` 1.6.0 package, vendored in `apps/web/vendor/relate-wasm/` and
+  checked against `vendor/SHA256SUMS` by `make bootstrap`. Everything else in this repository was written for
+  PhenoTrace; npm and Python dependencies are listed in the lockfiles.
+- AI use: the code, tests and documentation were written with substantial help from Claude Code (Anthropic). The
+  benchmark protocol was frozen before the Test split was scored, and the gates and tests in CI check the result.
 
 ## Licences
 
