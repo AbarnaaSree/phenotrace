@@ -5,7 +5,7 @@ NODE_MAJOR := $(shell node -p 'process.versions.node.split(".")[0]' 2>/dev/null 
 NODE_TS := node $(if $(filter 1,$(shell [ $(NODE_MAJOR) -lt 23 ] && echo 1)),--experimental-strip-types,) --no-warnings
 WEB := apps/web
 
-.PHONY: bootstrap data seed test-pipeline test-worker test-mcp mcp parity benchmark benchmark-dev reproduce verify-m0 e2e gates ci build-native
+.PHONY: bootstrap data seed app test-pipeline test-worker test-mcp mcp parity benchmark benchmark-dev reproduce verify-m0 e2e gates ci build-native
 
 bootstrap:  ## verify the vendored Relate 1.6.0 package and install JS dependencies
 	cd vendor && shasum -a 256 -c SHA256SUMS
@@ -19,11 +19,14 @@ data:  ## download the pinned sources into data/raw (sha256 + size checked)
 seed:  ## build the deterministic Mode A seed into data/build
 	$(PY) pipeline/export_seed.py
 
+app:  ## build the web app with the seed and serve it at http://localhost:4180 (needs make seed)
+	cd $(WEB) && npm run build && npx vite preview --port 4180 --strictPort
+
 test-pipeline:
 	$(PY) -m unittest discover -s pipeline/tests -t pipeline/tests
 
 test-worker:  ## Phase 3 exit gate: worker unit tests in Node against the vendored WASM
-	cd $(WEB) && $(NODE_TS) --test scripts/worker.test.ts
+	cd $(WEB) && $(NODE_TS) --test scripts/worker.test.ts scripts/console.test.ts
 
 parity:  ## Relate WASM vs benchmark/oracle.py on plan §4.3 cases (needs the seed)
 	$(PY) benchmark/parity_cases.py --out data/build/parity_cases.json

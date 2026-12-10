@@ -54,6 +54,8 @@ export function createApi(): ApiHandle {
     cypher: (n) => call('cypher', n),
     ontology: () => call('ontology'),
     manifest: () => call('manifest'),
+    console: (q, p) => call('console', q, p ?? null),
+    agentTool: (n, i) => call('agentTool', n, i),
   };
 
   return {

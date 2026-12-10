@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "parity": "node scripts/parity.ts",
-    "test:worker": "node --test scripts/worker.test.ts"
+    "test:worker": "node --test scripts/worker.test.ts scripts/console.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",

@@ -57,6 +57,31 @@ export function inTx<T>(db: RelateHandle, fn: () => T, keep = false): T {
   }
 }
 
+/** The parts of Relate's wire envelope the Graph console shows (relate.d.ts execute/classify). */
+export interface Envelope {
+  columns: string[];
+  columnTypes: string[];
+  rows: Record<string, unknown>[];
+  stats: Record<string, number> | null;
+  elapsed_ms?: number;
+  plan?: unknown;
+  queryType?: string;
+}
+
+/** Run one statement and return its whole envelope (columns, types, stats, timing), not only the rows. */
+export function envelope(db: RelateHandle, q: string, p: object | null = null, o?: { readOnly?: boolean }): Envelope {
+  const env = parseEnvelope(db.execute(q, p ? JSON.stringify(p) : null, o)) as Envelope & { error?: string | null };
+  if (env.error) throw TIMEOUT.test(env.error) ? new StatementTimeout(env.error) : new RelateError(env.error);
+  return env;
+}
+
+/** classify, keeping the plan Relate derives without running the statement. */
+export function classifyEnvelope(db: RelateHandle, q: string, p: object | null = null): Envelope {
+  const env = JSON.parse(db.classify(q, p ? JSON.stringify(p) : null)) as Envelope & { error?: string | null };
+  if (env.error) throw new RelateError(env.error);
+  return env;
+}
+
 /** db.classify is an instance method (RelateDb.classify does not exist). */
 export function classify(db: RelateHandle, q: string, p: object | null = null): string {
   const env = JSON.parse(db.classify(q, p ? JSON.stringify(p) : null)) as { queryType?: string; error?: string | null };

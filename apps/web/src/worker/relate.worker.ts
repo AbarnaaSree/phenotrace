@@ -4,6 +4,8 @@ import type { RpcRequest, RpcResponse, SeedManifest, WorkerEvent } from '@contra
 import init, { RelateDb } from '../../vendor/relate-wasm/relate.js';
 import wasmUrl from '../../vendor/relate-wasm/relate_bg.wasm?url';
 import { Engine, WhatIfAborted } from './engine.ts';
+import { agentHandlers, runAgentTool } from './agentTools.ts';
+import type { Handlers } from '../../../../mcp/tools.ts';
 import { isWasmTrap, rows, StatementTimeout, type RelateHandle } from './relateClient.ts';
 import { prepareStore, seedDb, type SeedJson } from './seed.ts';
 import { ONTOLOGY_YAML, QUERIES } from './queries.ts';
@@ -15,6 +17,7 @@ const TIMEOUT_MS = 5000;
 const APP = self.location.href.split(/\/(?:assets|src\/worker)\//)[0] + '/';
 
 let engine: Engine | null = null;
+let tools: Handlers | null = null;
 let manifest: SeedManifest | null = null;
 let dead = false;
 const waiting: { ok: () => void; fail: (e: Error) => void }[] = [];
@@ -114,6 +117,7 @@ async function boot(): Promise<void> {
   }
   rows(db, 'RETURN 1 AS ok', null, { readOnly: true });
   engine = new Engine(db, QUERIES, { ...onto, yaml: ONTOLOGY_YAML });
+  tools = agentHandlers(engine, db, TIMEOUT_MS);
   manifest = m;
   waiting.splice(0).forEach((w) => w.ok());
   post({ type: 'ready', manifest: m, warm, ms: Math.round(performance.now() - t0) });
@@ -143,6 +147,12 @@ const METHODS: Record<string, Handler> = {
   cypher: (e, n: Parameters<Engine['cypher']>[0]) => e.cypher(n),
   ontology: (e) => e.ontology(),
   manifest: () => manifest,
+  console: (e, q: string, p: unknown) => e.console(q, p),
+  agentTool: (e, name: string, input: unknown) => {
+    // The handle has one transaction slot: an agent tool must not run inside (or abort) the user's open what-if.
+    if (e.inWhatIf) throw new Error('The user has a what-if open in the app; ask them to Discard or Keep it first.');
+    return runAgentTool(tools as Handlers, name, input);
+  },
 };
 
 // Search may run after phase 1, before the disease transaction commits; everything else waits for ready.

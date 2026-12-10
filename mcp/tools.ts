@@ -74,7 +74,7 @@ export const TOOLS = [
     name: 'graph_query',
     description: 'Run a read-only Cypher query on the graph (Relate classify must report a read; writes are refused). '
       + 'Schema: (:Phenotype {hpo_id,label,lay,ic,depth})-[:IS_A]->(:Phenotype); '
-      + '(:Disease {canonical_id,name})-[:HAS_PHENOTYPE {freq}]->(:Phenotype); (:Disease)-[:EXCLUDES]->(:Phenotype); '
+      + '(:Disease {canonical_id,name})-[:HAS_PHENOTYPE {freq}]->(:Phenotype); (:Disease)-[:EXCLUDES_PHENOTYPE]->(:Phenotype); '
       + '(:Disease)-[:ASSOCIATED_GENE {assoc_type}]->(:Gene {symbol}). At most 50 rows and a 1.5 s time limit: '
       + 'add your own LIMIT and filter early.',
     inputSchema: { type: 'object', properties: { cypher: { type: 'string', maxLength: 2000 }, params: { type: 'object' } }, required: ['cypher'] },
