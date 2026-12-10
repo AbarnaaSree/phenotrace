@@ -44,7 +44,25 @@ test('tour runs to the end', async ({ page }) => {
   await expect(page.getByTestId('identical')).toContainText('identical ✓');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByTestId('cypher-drawer')).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByTestId('agent-replay')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('tour')).toHaveCount(0);
+  c.expectNone();
+});
+
+test('the hands-free demo plays every step by itself and ends on the agent replay', async ({ page }) => {
+  test.setTimeout(150_000);
+  const c = watchConsole(page);
+  await page.goto('/');
+  await waitReady(page);
+  await page.getByTestId('demo-start').click();
+  await expect(page.getByTestId('tour')).toContainText('1 of 5');
+  await expect(page.getByTestId('lane').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('identical')).toContainText('identical ✓', { timeout: 30_000 });
+  await expect(page.getByTestId('cypher-drawer')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('tour')).toContainText('5 of 5', { timeout: 30_000 });
+  await expect(page.getByTestId('agent-call').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('net-count')).toContainText('Network since ready: 0');
   c.expectNone();
 });

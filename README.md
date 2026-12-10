@@ -5,7 +5,9 @@ The HPO rare-disease graph, running in Relate inside your browser tab with no se
 you observed and the ones you ruled out, trace every score along its `IS_A` paths, test a what-if inside a
 transaction that rolls back, and let an AI agent work out which unrecorded finding would change the answer.
 
-**Live demo:** https://abarnaasree.github.io/phenotrace/ (Chrome; it runs entirely in the tab, with no server).
+**Live demo:** https://abarnaasree.github.io/phenotrace/ (Chrome; it runs entirely in the tab, with no server). Press
+**Play the demo** for a hands-free, 40-second walk-through on the real graph: a case, Why, a what-if that rolls back,
+the Cypher, and the agent replay.
 
 **Research use only — not for diagnosis.**
 
@@ -63,7 +65,9 @@ inline (`apps/web/src/worker/seed.ts`, `apps/web/src/worker/engine.ts`, `mcp/too
 ### Where the data lives
 
 The seed is committed at `data/seed/seed-mode-a.json.gz` (1.7 MB, HPO content as published). The app writes the
-Relate store from it to OPFS on first load: open Chrome DevTools, then Application, then Storage. `make data seed`
+Relate store from it to OPFS on first load (65 files, about 42 MB, under `relate/pt_<etl version>_<data mode>_<hash>`).
+The boot panel names that folder and its size and says whether this load seeded it or reopened it; open Chrome
+DevTools, then Application, then Storage, to inspect it. `make data seed`
 rebuilds the seed byte-for-byte from the pinned sources. See [the data licences](THIRD_PARTY_LICENSES.md).
 
 ## Verify offline in seconds
