@@ -1,8 +1,9 @@
 <!-- Type: Reference -->
 # PhenoTrace
 
-Rank rare diseases from observed and ruled-out phenotypes, fully offline in your browser, with every step of the
-score traceable through the HPO graph.
+The HPO rare-disease graph, running in Relate inside your browser tab with no server. Rank diseases from the findings
+you observed and the ones you ruled out, trace every score along its `IS_A` paths, test a what-if inside a
+transaction that rolls back, and let an AI agent work out which unrecorded finding would change the answer.
 
 **Research use only — not for diagnosis.**
 
@@ -11,10 +12,19 @@ rank 2, then Why draws each finding's IS_A path to the disease](docs/media/demo.
 
 *Real app, Mode A, recorded from a local build (about 9 s). Hosted demo: held until the HPO licence review (M0-12).*
 
-- **Status:** Live (Tier 1). The hosted demo and the committed seed are held until the HPO licence review (M0-12) is
+- **Status:** Live, run locally. The hosted demo and the committed seed are held until the HPO licence review (M0-12) is
   done. See [the data licences](THIRD_PARTY_LICENSES.md).
 - **Last reviewed:** 2026-12-10
 - **Tested in:** Chrome only. Safari and Firefox are untested.
+
+## What the graph lets an agent do
+
+On one published case report, the ranking puts Wolf-Hirschhorn syndrome (7.93) and Nager syndrome (7.82) in a
+near-tie. An agent with the six PhenoTrace tools made 19 calls on the graph, then asked one question: does the report
+describe the upper jaw? It found that answer by asking the graph which unreported findings separate the leaders, then
+testing each one in a what-if that rolls back. If the upper jaw is underdeveloped, Nager leads at 11.89; if it is
+normal, Nager falls to 6th. The report does not say, so the agent left the case open rather than guess.
+[The full run](docs/agent/transcript.md) is in the repository, and the app replays it with no key (step 5, Agent).
 
 ## How it uses Relate
 
@@ -35,6 +45,7 @@ rank 2, then Why draws each finding's IS_A path to the disease](docs/media/demo.
 - **Where the data lives:** `make data seed` builds the seed at `data/build/seed-mode-a.json.gz`, and the app
   writes the Relate store to OPFS on first load (Chrome DevTools, Application, Storage). Neither is committed yet:
   both are derived from HPO, whose licence review (M0-12) is open. See [the data licences](THIRD_PARTY_LICENSES.md).
+- **Data mode, not storage mode:** "Mode A" below names the data set (Orphanet expert profiles), not a Relate mode.
 
 ## Verify: build the seed once, then check offline in seconds
 
@@ -75,32 +86,6 @@ the Python folder in Applications.
    no key; live mode uses your own Anthropic key ([Agent in the app](#agent-in-the-app-bring-your-own-key)).
 
 Each disease lists its **associated** genes from Orphanet. These are associations, not causal claims.
-
-## Proof: what the benchmark measured
-
-This is the frozen, pre-registered Test run (tag `prereg-v1`): Mode A, Regime B (synthetic coarsening, the
-pre-registered primary regime), 2,727 published case reports from 353 papers. Rank is the pessimistic rank: ties
-count against the system. Each value has a paper-clustered bootstrap 95% CI.
-
-| System | R@1 | R@10 | MRR@10 |
-|---|---|---|---|
-| PhenoTrace (Relate WASM) | 14.2% (9.4–22.0) | 35.5% (25.5–48.8) | 0.202 |
-| B1 exact-term overlap | 6.7% (4.5–9.1) | 27.5% (21.3–32.9) | 0.128 |
-| B3 BM25 over labels | 21.5% (14.2–28.2) | 52.2% (41.8–60.7) | 0.300 |
-| B4 Resnik best-match average | 22.8% (18.2–27.7) | 59.1% (50.4–66.6) | 0.340 |
-
-Mode A is retrieval against Orphanet expert profiles on published case reports; we cannot rule out that curators used
-the same papers.
-
-**Verdict under the pre-registered rule: worse than B4.** The primary contrast R@1(PhenoTrace) − R@1(B4) is −8.7
-points (95% CI −14.6 to −1.8). PhenoTrace beats exact-term overlap and trails both text retrieval (B3) and classic
-semantic similarity (B4). [The full report](benchmark/results/public/summary.md) also covers Regime A, gene recall,
-optimistic ranks and the breakdown by whether a paper is cited in HPOA. To recompute it from the per-case CSV, run
-`make benchmark`.
-
-An exploratory analysis on the Dev split only, run after the Test run, points at the ruled-out penalty rather than
-the graph walk: with every ruled-out finding removed, Dev R@1 rises from 25.6% to 40.5% (Regime A). It is not a
-pre-registered result and is not claimed from this Test run. See the [limitations](docs/limitations.md).
 
 ## Screenshots
 
@@ -170,6 +155,32 @@ Step 5, **Agent**, has two modes.
 The tools are exactly the MCP server's ([`mcp/tools.ts`](mcp/tools.ts)): `graph_query` refuses anything Relate
 does not classify as a read, and `what_if` always rolls back. Model text is not checked by the app; the tool results
 are. The rest of the app never touches the network, and the offline tests run with live mode unused.
+
+## Proof: what the benchmark measured
+
+This is the frozen, pre-registered Test run (tag `prereg-v1`): Mode A, Regime B (synthetic coarsening, the
+pre-registered primary regime), 2,727 published case reports from 353 papers. Rank is the pessimistic rank: ties
+count against the system. Each value has a paper-clustered bootstrap 95% CI.
+
+| System | R@1 | R@10 | MRR@10 |
+|---|---|---|---|
+| PhenoTrace (Relate WASM) | 14.2% (9.4–22.0) | 35.5% (25.5–48.8) | 0.202 |
+| B1 exact-term overlap | 6.7% (4.5–9.1) | 27.5% (21.3–32.9) | 0.128 |
+| B3 BM25 over labels | 21.5% (14.2–28.2) | 52.2% (41.8–60.7) | 0.300 |
+| B4 Resnik best-match average | 22.8% (18.2–27.7) | 59.1% (50.4–66.6) | 0.340 |
+
+Mode A is retrieval against Orphanet expert profiles on published case reports; we cannot rule out that curators used
+the same papers.
+
+**Verdict under the pre-registered rule: worse than B4.** The primary contrast R@1(PhenoTrace) − R@1(B4) is −8.7
+points (95% CI −14.6 to −1.8). PhenoTrace beats exact-term overlap and trails both text retrieval (B3) and classic
+semantic similarity (B4). [The full report](benchmark/results/public/summary.md) also covers Regime A, gene recall,
+optimistic ranks and the breakdown by whether a paper is cited in HPOA. To recompute it from the per-case CSV, run
+`make benchmark`.
+
+An exploratory analysis on the Dev split only, run after the Test run, points at the ruled-out penalty rather than
+the graph walk: with every ruled-out finding removed, Dev R@1 rises from 25.6% to 40.5% (Regime A). It is not a
+pre-registered result and is not claimed from this Test run. See the [limitations](docs/limitations.md).
 
 ## How the score works
 
