@@ -16,13 +16,36 @@ rank 2, then Why draws each finding's IS_A path to the disease](docs/media/demo.
 - **Last reviewed:** 2026-12-10
 - **Tested in:** Chrome only. Safari and Firefox are untested.
 
+## How it uses Relate
+
+- **Use case:** a researcher has a set of findings that were seen and a set that were ruled out, and wants to know
+  which rare diseases fit and why. The answer lives in the relationships: a finding counts towards a disease when an
+  `IS_A` path links it to one of that disease's annotated findings.
+- **What the graph models:** `(:Phenotype)-[:IS_A]->(:Phenotype)` for the HPO tree (19,894 terms),
+  `(:Disease)-[:HAS_PHENOTYPE {freq}]->(:Phenotype)` and `(:Disease)-[:EXCLUDES_PHENOTYPE]->(:Phenotype)` for
+  4,355 Orphanet diseases, and `(:Disease)-[:ASSOCIATED_GENE]->(:Gene)`. The schema is declared in
+  [`db/phenotrace.ontology.yaml`](db/phenotrace.ontology.yaml) and every query is in [`db/queries/`](db/queries/).
+- **Mode:** a persistent store in the browser. Relate 1.6.0 (WebAssembly, in a worker) opens
+  `opfs://pt_<etl version>_<data mode>_<seed hash>` in the browser's origin-private file system. Private windows
+  without OPFS get an in-memory copy. The MCP server and `./judge.sh` load the same seed into an in-memory store
+  in Node.
+- **Why this mode:** the graph is built once and stays on the device, so later visits open it with no download
+  and no network, and the case you type never leaves the tab. Naming the store by the seed hash means a new data
+  build gets a new store and old ones are deleted.
+- **Where the data lives:** `make data seed` builds the seed at `data/build/seed-mode-a.json.gz`, and the app
+  writes the Relate store to OPFS on first load (Chrome DevTools, Application, Storage). Neither is committed yet:
+  both are derived from HPO, whose licence review (M0-12) is open. See [the data licences](THIRD_PARTY_LICENSES.md).
+
 ## Verify: build the seed once, then check offline in seconds
 
 ```bash
 make bootstrap        # verify the vendored Relate 1.6.0 WASM and install JS dependencies
 make data seed        # download the pinned sources (checked by SHA-256) and build the Mode A seed
 ./judge.sh            # offline after this point: hashes, seed, ontology, presets, replay, what-if, results
+make app              # build the app and open http://localhost:4180: pick a preset, then press Why
 ```
+
+You need Node 22.6 or later and Python 3.
 
 `./judge.sh` ran in 6 s on the build machine (all 7 steps PASS). Without a seed it still checks the hashes and the
 benchmark recomputation, and it labels steps 2–6 as skipped rather than passed. Add `./judge.sh --web` to also run

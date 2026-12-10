@@ -98,3 +98,14 @@ test('graph_query caps rows inside the engine', async () => {
   assert.equal(r.rows.length, 50);
   assert.equal(r.truncated, true);
 });
+
+test('every relationship type in the graph_query schema text exists in the graph', async () => {
+  const list = (await call('tools/list')).result.tools;
+  const desc: string = list.find((t: any) => t.name === 'graph_query').description;
+  const types = [...desc.matchAll(/\[:([A-Z_]+)/g)].map((m) => m[1]);
+  assert.ok(types.length >= 4);
+  for (const t of types) {
+    const r = (await tool('graph_query', { cypher: `MATCH ()-[r:${t}]->() RETURN count(r) AS n` })).structuredContent;
+    assert.ok(r.rows[0].n > 0, `${t} has no relationships: the schema text names a type the graph does not have`);
+  }
+});
