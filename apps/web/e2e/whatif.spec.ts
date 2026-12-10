@@ -61,5 +61,7 @@ test('why shows the connected-context graph with IS_A hops for the featured case
   await expect(graph).toBeVisible();
   await expect(graph.locator('.pg-node.via').first()).toBeVisible();
   await expect(graph).toContainText('IS_A');
+  // A lone IS_A node spans both path columns, so its full HPO label is readable without hovering.
+  await expect(graph.locator('.pg-node.via').first()).toContainText('Abnormal location of ears');
   c.expectNone();
 });

@@ -32,7 +32,7 @@ export function TopBar({ diseases, ready, networkCount, highlightNet, cypherOpen
     <header className="topbar">
       <div className="brand">
         <strong>PhenoTrace</strong>
-        <span className="ruo">Rare-disease phenotype graph on Relate, in your browser · Research use only — not for diagnosis</span>
+        <span className="ruo">Rare-disease phenotype graph on Relate, in your browser · <span className="nowrap">Research use only — not for diagnosis</span></span>
       </div>
       <span className="pill teal" data-testid="mode-pill">
         {diseases === null ? 'Orphanet CC-BY' : `Orphanet CC-BY · ${diseases.toLocaleString('en-US')} diseases`}

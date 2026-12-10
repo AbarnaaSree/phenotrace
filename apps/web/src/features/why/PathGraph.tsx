@@ -3,25 +3,32 @@ import { signed } from '../../state/format';
 
 /** The connected context behind one score: each finding walks its IS_A path to the disease annotation it matched. */
 
-const COL = { finding: 0, via1: 240, via2: 430, matched: 620, disease: 920 } as const;
-const NODE_W = 196;
-const VIA_W = 132;
+const COL = { finding: 0, via1: 268, via2: 438, matched: 640, disease: 950 } as const;
+const NODE_W = 222;
+const VIA_W = 140;
+/** Width of one IS_A node when it is the only one on its row: it may use both IS_A columns. */
+const VIA_WIDE = 230;
+/** Straight run before a score edge bends, so its contribution label never sits under a neighbour's curve. */
+const LEAD = 44;
 const NODE_H = 40;
 const ROW = 58;
 const TOP = 34;
 const DISEASE_W = 200;
 
 type Kind = 'finding' | 'via' | 'matched' | 'excluded' | 'expected' | 'more';
-interface GNode { key: string; x: number; y: number; label: string; title: string; kind: Kind }
+interface GNode { key: string; x: number; y: number; w: number; label: string; title: string; kind: Kind }
 interface GEdge { key: string; d: string; kind: 'isa' | 'same' | 'score' | 'penalty'; width: number; label: string; lx: number; ly: number }
 export interface GraphLayout { nodes: GNode[]; edges: GEdge[]; height: number; dx: number; dy: number }
 
 const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const small = (k: Kind): boolean => k === 'via' || k === 'more';
+/** Characters that fit in a node of width w (12.5 px text ≈ 7.1 px a character, 11.5 px ≈ 6.4). */
+const fits = (w: number, k: Kind): number => Math.floor((w - 20) / (small(k) ? 6.4 : 7.1));
 
-function curve(x1: number, y1: number, x2: number, y2: number): string {
-  const mx = (x1 + x2) / 2;
-  return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+function curve(x1: number, y1: number, x2: number, y2: number, lead = 0): string {
+  const sx = x1 + lead;
+  const mx = (sx + x2) / 2;
+  return `M${x1},${y1} H${sx} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
 }
 
 export function layoutGraph(ex: Explanation, label: (id: HpoId) => string): GraphLayout {
@@ -38,7 +45,7 @@ export function layoutGraph(ex: Explanation, label: (id: HpoId) => string): Grap
     const cy = y + NODE_H / 2;
     const hops = lane.path.length - 1;
     const excluded = lane.dir === 'disease_excludes';
-    nodes.push({ key: `f${i}`, x: COL.finding, y, label: label(lane.obs), title: `${label(lane.obs)} (${lane.obs})`, kind: excluded ? 'excluded' : 'finding' });
+    nodes.push({ key: `f${i}`, x: COL.finding, y, w: NODE_W, label: label(lane.obs), title: `${label(lane.obs)} (${lane.obs})`, kind: excluded ? 'excluded' : 'finding' });
     // 'up': the finding IS_A the (broader) annotation; 'down': the (more specific) annotation IS_A the finding.
     const isa = lane.dir === 'down' ? '← IS_A' : 'IS_A →';
     let lastX = COL.finding + NODE_W;
@@ -48,21 +55,22 @@ export function layoutGraph(ex: Explanation, label: (id: HpoId) => string): Grap
     shown.forEach((id, j) => {
       const more = id.startsWith('+');
       const x = j === 0 ? COL.via1 : COL.via2;
+      const w = shown.length === 1 ? VIA_WIDE : VIA_W;
       nodes.push({
-        key: `v${i}-${j}`, x, y: y + 4, kind: more ? 'more' : 'via',
+        key: `v${i}-${j}`, x, y: y + 4, w, kind: more ? 'more' : 'via',
         label: more ? `${id} more IS_A` : label(id),
         title: more ? mids.slice(1).map(label).join(' → ') : `${label(id)} (${id})`,
       });
       edges.push({ key: `e${i}-${j}`, d: curve(lastX, cy, x, cy), kind: 'isa', width: 1.5, label: isa, lx: (lastX + x) / 2 - 18, ly: cy - 6 });
-      lastX = x + VIA_W;
+      lastX = x + w;
     });
     // Every lane ends on the disease's own annotation, so all edges converge on the disease from one column.
     const via = hops === 0 ? (excluded ? 'excluded in profile' : 'same term') : isa;
     edges.push({ key: `e${i}-m`, d: curve(lastX, cy, COL.matched, cy), kind: hops === 0 ? 'same' : 'isa', width: 1.5, label: via, lx: (lastX + COL.matched) / 2 - 20, ly: cy - 6 });
     const freq = lane.freq !== null && !excluded ? ` · ${Math.round(lane.freq * 100)}%` : '';
-    nodes.push({ key: `m${i}`, x: COL.matched, y, label: `${clip(label(lane.matched), freq ? 19 : 25)}${freq}`, title: `${label(lane.matched)} (${lane.matched})`, kind: excluded ? 'excluded' : 'matched' });
+    nodes.push({ key: `m${i}`, x: COL.matched, y, w: NODE_W, label: `${clip(label(lane.matched), fits(NODE_W, 'matched') - freq.length)}${freq}`, title: `${label(lane.matched)} (${lane.matched})`, kind: excluded ? 'excluded' : 'matched' });
     edges.push({
-      key: `s${i}`, d: curve(COL.matched + NODE_W, cy, dx, dy), kind: lane.delta < 0 ? 'penalty' : 'score', width: weight(lane.delta),
+      key: `s${i}`, d: curve(COL.matched + NODE_W, cy, dx, dy, LEAD), kind: lane.delta < 0 ? 'penalty' : 'score', width: weight(lane.delta),
       label: signed(lane.delta), lx: COL.matched + NODE_W + 6, ly: cy - 7,
     });
   });
@@ -70,11 +78,11 @@ export function layoutGraph(ex: Explanation, label: (id: HpoId) => string): Grap
   ex.penalties.forEach((p, k) => {
     const y = TOP + (ex.lanes.length + k) * ROW;
     const cy = y + NODE_H / 2;
-    nodes.push({ key: `p${k}`, x: COL.finding, y, label: label(p.excl), title: `Ruled out: ${label(p.excl)} (${p.excl})`, kind: 'excluded' });
+    nodes.push({ key: `p${k}`, x: COL.finding, y, w: NODE_W, label: label(p.excl), title: `Ruled out: ${label(p.excl)} (${p.excl})`, kind: 'excluded' });
     edges.push({ key: `pm${k}`, d: curve(COL.finding + NODE_W, cy, COL.matched, cy), kind: 'penalty', width: 1.5, label: 'ruled out in this case', lx: COL.finding + NODE_W + 40, ly: cy - 6 });
-    nodes.push({ key: `pq${k}`, x: COL.matched, y, label: `${clip(label(p.excl), 14)} · expected`, title: `The disease profile lists ${label(p.excl)} or a more specific term`, kind: 'expected' });
+    nodes.push({ key: `pq${k}`, x: COL.matched, y, w: NODE_W, label: `${clip(label(p.excl), fits(NODE_W, 'expected') - 11)} · expected`, title: `The disease profile lists ${label(p.excl)} or a more specific term`, kind: 'expected' });
     edges.push({
-      key: `pe${k}`, d: curve(COL.matched + NODE_W, cy, dx, dy), kind: 'penalty', width: weight(p.pen),
+      key: `pe${k}`, d: curve(COL.matched + NODE_W, cy, dx, dy, LEAD), kind: 'penalty', width: weight(p.pen),
       label: signed(p.pen), lx: COL.matched + NODE_W + 6, ly: cy - 7,
     });
   });
@@ -117,8 +125,8 @@ export function PathGraph({ ex, label, disease }: Props) {
         {g.nodes.map((nd, i) => (
           <g key={nd.key} className={`pg-node ${nd.kind}`} style={{ animationDelay: `${i * 40}ms` }}>
             <title>{nd.title}</title>
-            <rect x={nd.x} y={nd.y} width={small(nd.kind) ? VIA_W : NODE_W} height={small(nd.kind) ? NODE_H - 8 : NODE_H} rx={small(nd.kind) ? 16 : 6} />
-            <text x={nd.x + 10} y={nd.y + (small(nd.kind) ? 20 : 24)}>{clip(nd.label, small(nd.kind) ? 17 : 25)}</text>
+            <rect x={nd.x} y={nd.y} width={nd.w} height={small(nd.kind) ? NODE_H - 8 : NODE_H} rx={small(nd.kind) ? 16 : 6} />
+            <text x={nd.x + 10} y={nd.y + (small(nd.kind) ? 20 : 24)}>{clip(nd.label, fits(nd.w, nd.kind))}</text>
           </g>
         ))}
         <g className="pg-node disease">
