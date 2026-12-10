@@ -6,6 +6,11 @@ score traceable through the HPO graph.
 
 **Research use only — not for diagnosis.**
 
+![Real app, Mode A, warm reload: a published case profile is picked, the ranking appears with the paper's disease at
+rank 2, then Why draws each finding's IS_A path to the disease](docs/media/demo.gif)
+
+*Real app, Mode A, recorded from a local build (about 9 s). Hosted demo: held until the HPO licence review (M0-12).*
+
 - **Status:** Live (Tier 1). The hosted demo and the committed seed are held until the HPO licence review (M0-12) is
   done. See [the data licences](THIRD_PARTY_LICENSES.md).
 - **Last reviewed:** 2026-12-10
@@ -22,6 +27,10 @@ make data seed        # download the pinned sources (checked by SHA-256) and bui
 `./judge.sh` ran in 6 s on the build machine (all 7 steps PASS). Without a seed it still checks the hashes and the
 benchmark recomputation, and it labels steps 2–6 as skipped rather than passed. Add `./judge.sh --web` to also run
 the Playwright offline reload.
+
+If `make data` fails with `CERTIFICATE_VERIFY_FAILED` (macOS with the python.org installer), point Python at a CA
+bundle and run it again: `export SSL_CERT_FILE=$(python3 -m certifi)`, or run `Install Certificates.command` from
+the Python folder in Applications.
 
 ## Proof: what the benchmark measured
 
@@ -62,6 +71,32 @@ An exploratory analysis on the Dev split only, run after the Test run, explains 
    discards (rollback, with a digest check that the ranking is identical) or keeps the change.
 
 Each disease lists its **associated** genes from Orphanet. These are associations, not causal claims.
+
+## Screenshots
+
+Real app, Mode A, Chrome at 1440×900, after the data loaded.
+
+| | |
+|---|---|
+| ![Why for the top disease: each finding's IS_A path to the disease annotation it matched, with the Cypher drawer open showing the explain query, its classify badge (r, read-only) and the 44 applied ontology constraints](docs/media/01-why-swimlanes.png) | ![Case view: a published case profile with 5 findings and 8 ruled out, and the ranked diseases with tied ranks shown as =4](docs/media/02-case-ranking.png) |
+| Why, with the Cypher drawer | Case and ranking |
+| ![What-if: a Relate transaction is open (classify: w), one finding has been flipped to ruled out and the ranking has moved](docs/media/03-whatif-rollback.png) | ![Proof modal: the frozen Test results for PhenoTrace and the three baselines, the pre-registered contrast and the Mode A sentence](docs/media/04-proof.png) |
+| What-if inside a transaction | Proof |
+| ![The app after an offline reload: the top bar reads Network since ready: 0, device offline, and the ranking still works. The browser was set offline by Playwright; DevTools is not in the picture](docs/media/05-offline.png) | |
+| Offline reload | |
+
+## Relate 1.6 features used
+
+| Feature | Where |
+|---|---|
+| Case-in-graph ranking: Query 2 walks `IS_A` from the case's findings | [`db/queries/02_rank.cypher`](db/queries/02_rank.cypher) |
+| Transaction what-if: `begin` / `rollback` / `commit`, digest check after rollback | [`apps/web/src/worker/engine.ts`](apps/web/src/worker/engine.ts), [`db/queries/05_flip.cypher`](db/queries/05_flip.cypher) |
+| Ontology Graph Spec 1.2.0 applied in the browser | [`db/phenotrace.ontology.yaml`](db/phenotrace.ontology.yaml) |
+| `db.classify` badge (r for reads, w for the flip) | [`apps/web/src/worker/relateClient.ts`](apps/web/src/worker/relateClient.ts) |
+| Full-text search, `db.index.fulltext.queryNodes` | [`db/queries/08_search.cypher`](db/queries/08_search.cypher) |
+| OPFS store, two-transaction seed with a `:SeedMeta` marker, Web Lock | [`apps/web/src/worker/seed.ts`](apps/web/src/worker/seed.ts), [`apps/web/src/worker/relate.worker.ts`](apps/web/src/worker/relate.worker.ts) |
+| Service worker for offline reload | [`apps/web/public/sw.js`](apps/web/public/sw.js) |
+| Local only: MCP server for agents over the same engine | [`mcp/`](mcp/README.md) |
 
 ## Use it from an AI agent (MCP)
 
@@ -107,7 +142,7 @@ Known approximations:
 
 These come from [the M0 receipts](docs/m0-receipts.json):
 
-- Cold boot to ready: 3.7 s. That covers the download, the hash check and seeding two transactions into OPFS.
+- Cold boot to ready: 3.8 s. That covers the download, the hash check and seeding two transactions into OPFS.
 - Warm reload to first ranking: 1.9 s.
 - Ranking: p50 97 ms and p95 224 ms over 31 cases. With three broad ruled-out terms, p95 is 197 ms.
 - Search: warm p95 4 ms.
