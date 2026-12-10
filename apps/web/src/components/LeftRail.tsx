@@ -1,4 +1,4 @@
-import { FolderOpen, GitBranch, Route } from 'lucide-react';
+import { Bot, FolderOpen, GitBranch, Network, Route } from 'lucide-react';
 import type { Stop } from '../state/workbench';
 import { findingsSummary } from '../state/format';
 
@@ -13,6 +13,8 @@ const ITEMS: { id: Stop; n: number; label: string; Icon: typeof Route }[] = [
   { id: 'case', n: 1, label: 'Case', Icon: FolderOpen },
   { id: 'why', n: 2, label: 'Why', Icon: Route },
   { id: 'whatif', n: 3, label: 'What-If', Icon: GitBranch },
+  { id: 'graph', n: 4, label: 'Graph', Icon: Network },
+  { id: 'agent', n: 5, label: 'Agent', Icon: Bot },
 ];
 
 export function LeftRail({ stop, onStop, observed, excluded }: Props) {

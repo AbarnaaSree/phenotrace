@@ -2,6 +2,7 @@
 // Shared by the browser worker and the Node tests/parity/judge so both run the same code.
 import type {
   CaseDigest,
+  ConsoleResult,
   Contradiction,
   Explanation,
   GeneHit,
@@ -15,6 +16,7 @@ import type {
   Witness,
 } from '@contracts/worker-rpc';
 import { classify, inTx, rows, type RelateHandle } from './relateClient.ts';
+import { runConsole } from './console.ts';
 import { byScore, fnv1a, pessimistic, plainLabel, rerankSearch, searchQuery } from './ranking.ts';
 
 export type QueryTexts = Record<QueryName | 'flip_back' | 'penalties' | 'baseline', string>;
@@ -255,6 +257,12 @@ WITH d.canonical_id AS id, g.symbol AS s ORDER BY s RETURN id, collect(s) AS gen
     const text = (this.q as Record<string, string>)[name] ?? name;
     const params = { ...PARAMS, caseId: 'x', topK: SHOWN, hpoId: 'HP:0000001', q: 'x', diseaseId: 'x', witnesses: [], obs: [], excl: [] };
     return { queryType: classify(this.db, splitStatements(text)[0], params) };
+  }
+
+  /** Graph console (console.ts). Refused while a what-if is open: the handle has one transaction slot. */
+  console(cypher: string, params?: unknown): ConsoleResult {
+    if (this.tx) throw new Error('Finish the what-if first (Discard or Keep): the console runs its own transaction.');
+    return runConsole(this.db, cypher, params);
   }
 
   cypher(name: QueryName): string {

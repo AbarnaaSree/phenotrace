@@ -4,7 +4,7 @@ import type {
 } from '@contracts/worker-rpc';
 import { CASE_ID } from './constants';
 
-export type Stop = 'case' | 'why' | 'whatif';
+export type Stop = 'case' | 'why' | 'whatif' | 'graph' | 'agent';
 
 export interface WhatIfState {
   baseRank: RankResult | null;

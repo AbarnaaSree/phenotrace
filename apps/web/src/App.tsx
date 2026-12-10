@@ -9,6 +9,8 @@ import { ProofModal } from './features/proof/ProofModal';
 import { Tour } from './features/tour/Tour';
 import { WhatIfView } from './features/whatif/WhatIfView';
 import { WhyView } from './features/why/WhyView';
+import { GraphView } from './features/graph/GraphView';
+import { AgentView } from './features/agent/AgentView';
 import { createApi } from './rpc';
 import { useBoot, usePageNetworkCount } from './state/boot';
 import { useWorkbench } from './state/workbench';
@@ -60,6 +62,8 @@ export function App() {
           {wb.stop === 'case' && <CaseView api={api} wb={wb} searchReady={boot.searchReady} ready={boot.ready} />}
           {wb.stop === 'why' && <WhyView api={api} wb={wb} rank={wb.rank} ready={boot.ready} />}
           {wb.stop === 'whatif' && <WhatIfView api={api} wb={wb} ready={boot.ready} />}
+          {wb.stop === 'graph' && <GraphView api={api} ready={boot.ready} />}
+          {wb.stop === 'agent' && <AgentView api={api} ready={boot.ready} />}
         </main>
       </div>
       {cypherOpen && <CypherDrawer api={api} last={wb.lastQuery} onClose={() => setCypherOpen(false)} />}

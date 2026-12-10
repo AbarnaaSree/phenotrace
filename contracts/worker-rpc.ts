@@ -138,6 +138,48 @@ export interface SeedManifest {
   inputs: Record<string, { sha256: string; bytes: number; version?: string }>;
 }
 
+/** A node as the Graph console draws it (from Relate's {kind: 'node'} values). */
+export interface GraphNode {
+  id: number;
+  labels: string[];
+  /** hpo_id / canonical_id / symbol / case_id: the key the console expands a node by. */
+  key: { prop: string; value: string } | null;
+  caption: string;
+  props: Record<string, unknown>;
+}
+
+export interface GraphRel {
+  id: number;
+  type: string;
+  start: number;
+  end: number;
+  props: Record<string, unknown>;
+}
+
+export interface GraphCounts {
+  nodes: number;
+  relationships: number;
+}
+
+/** One Graph console run: what Relate classified, returned, counted and planned (relateClient Envelope). */
+export interface ConsoleResult {
+  /** Relate classify: 'r' read, 'w' / 'rw' write, 's' schema. */
+  queryType: string;
+  /** Reads run read-only; anything else runs inside a transaction that is always rolled back. */
+  ran: 'read' | 'rolled-back';
+  columns: string[];
+  columnTypes: string[];
+  rows: Record<string, unknown>[];
+  rowCount: number;
+  truncated: boolean;
+  stats: Record<string, number> | null;
+  elapsedMs: number;
+  plan: unknown;
+  graph: { nodes: GraphNode[]; rels: GraphRel[]; capped: boolean };
+  /** Writes only: node and relationship counts before the transaction and after its rollback. */
+  rollback?: { before: GraphCounts; after: GraphCounts; identical: boolean };
+}
+
 export interface PhenoApi {
   search(q: string): Promise<SearchHit[]>;
   terms(ids: HpoId[]): Promise<TermInfo[]>;
@@ -160,6 +202,10 @@ export interface PhenoApi {
   cypher(name: QueryName): Promise<string>;
   ontology(): Promise<OntologyInfo>;
   manifest(): Promise<SeedManifest>;
+  /** Graph console: run any Cypher. Reads run read-only; writes run in a transaction that is always rolled back. */
+  console(cypher: string, params?: Record<string, unknown> | null): Promise<ConsoleResult>;
+  /** Agent panel: run one of the MCP server's tools (mcp/tools.ts) against this tab's graph. */
+  agentTool(name: string, input: Record<string, unknown>): Promise<unknown>;
 }
 
 export type QueryName = 'contradictions' | 'rank' | 'explain' | 'set_case' | 'flip' | 'search';

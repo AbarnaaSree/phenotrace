@@ -13,6 +13,8 @@ http://www.w3.org/1999/xhtml
 http://www.w3.org/1998/Math/MathML
 http://www.w3.org/XML/1998/namespace
 https://react.dev/errors
+# Agent panel live mode only, when the user enters their own key (user-approved 2026-12-10); CSP connect-src allows only this origin:
+https://api.anthropic.com
 # Inert string literals in the bundle, never fetched (CSP connect-src 'self' would block them anyway):
 https://reactjs.org/docs/error-decoder.html
 https://neo4j.com/docs/ontology-graph-spec/1.2.0/schema.json

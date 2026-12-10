@@ -23,7 +23,7 @@ test-pipeline:
 	$(PY) -m unittest discover -s pipeline/tests -t pipeline/tests
 
 test-worker:  ## Phase 3 exit gate: worker unit tests in Node against the vendored WASM
-	cd $(WEB) && $(NODE_TS) --test scripts/worker.test.ts
+	cd $(WEB) && $(NODE_TS) --test scripts/worker.test.ts scripts/console.test.ts
 
 parity:  ## Relate WASM vs benchmark/oracle.py on plan §4.3 cases (needs the seed)
 	$(PY) benchmark/parity_cases.py --out data/build/parity_cases.json
