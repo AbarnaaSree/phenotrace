@@ -10,10 +10,9 @@ transaction that rolls back, and let an AI agent work out which unrecorded findi
 ![Real app, Mode A, warm reload: a published case profile is picked, the ranking appears with the paper's disease at
 rank 2, then Why draws each finding's IS_A path to the disease](docs/media/demo.gif)
 
-*Real app, Mode A, recorded from a local build (about 9 s). Hosted demo: held until the HPO licence review (M0-12).*
+*Real app, Mode A, recorded from a local build (about 9 s).*
 
-- **Status:** Live, run locally. The hosted demo and the committed seed are held until the HPO licence review (M0-12) is
-  done. See [the data licences](THIRD_PARTY_LICENSES.md).
+- **Status:** Live, run locally. The seed is committed at `data/seed/`; see [the data licences](THIRD_PARTY_LICENSES.md).
 - **Last reviewed:** 2026-12-10
 - **Tested in:** Chrome only. Safari and Firefox are untested.
 
@@ -43,22 +42,23 @@ normal, Nager falls to 6th. The report does not say, so the agent left the case 
   and no network, and the case you type stays in the tab. The one exception is live agent mode, which you turn on
   with your own key: it sends your prompt and the tool results to the Anthropic API. Naming the store by the seed
   hash means a new data build gets a new store and old ones are deleted.
-- **Where the data lives:** `make data seed` builds the seed at `data/build/seed-mode-a.json.gz`, and the app
-  writes the Relate store to OPFS on first load (Chrome DevTools, Application, Storage). Neither is committed yet:
-  the seed keeps HPO content as published, and publishing it waits on the HPO licence sign-off (M0-12). See
+- **Where the data lives:** the seed is committed at `data/seed/seed-mode-a.json.gz` (1.7 MB, HPO content as
+  published), and the app writes the Relate store from it to OPFS on first load (Chrome DevTools, Application,
+  Storage). `make data seed` rebuilds the seed byte-for-byte from the pinned sources. See
   [the data licences](THIRD_PARTY_LICENSES.md).
 - **Data mode, not storage mode:** "Mode A" below names the data set (Orphanet expert profiles), not a Relate mode.
 
-## Verify: build the seed once, then check offline in seconds
+## Verify offline in seconds
 
 ```bash
 make bootstrap        # verify the vendored Relate 1.6.0 WASM and install JS dependencies
-make data seed        # download the pinned sources (checked by SHA-256) and build the Mode A seed
 ./judge.sh            # offline after this point: hashes, seed, ontology, presets, replay, what-if, results
 make app              # build the app and open http://localhost:4180: pick a preset, then press Why
 ```
 
-You need Node 22.6 or later and Python 3.
+You need Node 22.6 or later and Python 3. The seed is committed, so nothing is downloaded. To rebuild it from the
+pinned sources instead, run `make data seed`; it writes `data/build/seed-mode-a.json.gz`, whose SHA-256 matches
+`data/seed/manifest.json`.
 
 `./judge.sh` ran in 6 s on the build machine (all 7 steps PASS). Without a seed it still checks the hashes and the
 benchmark recomputation, and it labels steps 2–6 as skipped rather than passed. Add `./judge.sh --web` to also run

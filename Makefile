@@ -19,7 +19,7 @@ data:  ## download the pinned sources into data/raw (sha256 + size checked)
 seed:  ## build the deterministic Mode A seed into data/build
 	$(PY) pipeline/export_seed.py
 
-app:  ## build the web app with the seed and serve it at http://localhost:4180 (needs make seed)
+app:  ## build the web app with the committed seed and serve it at http://localhost:4180
 	cd $(WEB) && npm run build && npx vite preview --port 4180 --strictPort
 
 test-pipeline:

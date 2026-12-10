@@ -1,5 +1,5 @@
 # GitHub Pages deploy of the hosted demo (plan D1, D13).
-# HELD: manual trigger only until the HPO licence review (M0-12) clears publishing the derived seed.
+# Manual trigger. The HPO licence review (M0-12) was cleared on 2026-12-10; the confirm input stays as a guard.
 name: pages
 
 on:

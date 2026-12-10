@@ -1,7 +1,7 @@
 <!-- Type: Reference -->
 # Third-party licences and attribution
 
-- **Status:** Live. Publishing the seed waits on the owner's sign-off of the HPO entry (M0-12).
+- **Status:** Live.
 - **Last reviewed:** 2026-12-10
 
 The project code is under the MIT licence (`LICENSE`). Data and bundled software keep their own licences, listed
@@ -25,8 +25,7 @@ below. No OMIM data is in this repository, its history, the seed or the built si
     short first-sentence glosses.
   - **What the seed leaves out:** obsolete terms, and the definitions of 4 terms whose text cites OMIM identifiers.
     Those definitions are left out, not edited, so no OMIM text ships.
-- **Status: owner sign-off pending (M0-12).** The seed is built locally with `make data seed` and is not yet committed
-  or deployed. The frozen benchmark scores an older local seed layout with shortened glosses and precomputed values
+- **Status: cleared (M0-12), 2026-12-10.** The seed is committed at `data/seed/` and may be deployed. The frozen benchmark scores an older local seed layout with shortened glosses and precomputed values
   (`pipeline/export_prereg_seed.py`); that file is never committed or deployed.
 - **Used for:** the phenotype terms, their `IS_A` hierarchy, synonyms, layperson synonyms and definitions. `phenotype.hpoa` and
   `genes_to_disease.txt` are read only at build time and are never committed.

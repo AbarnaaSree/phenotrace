@@ -1,0 +1,38 @@
+{
+  "counts": {
+    "associated_gene": 5300,
+    "diseases": 4355,
+    "excludes": 726,
+    "freq_imputed": 0,
+    "genes": 3225,
+    "has_phenotype": 115696,
+    "is_a": 24436,
+    "lay_terms": 4899,
+    "phenotypes": 19894,
+    "quarantined_pairs": 0,
+    "rejected_rows": 0,
+    "zero_pooled_pairs": 0
+  },
+  "etl_version": "3.1.0",
+  "inputs": {
+    "genes_to_disease.txt": {
+      "bytes": 1492039,
+      "sha256": "7937a1b92779dc8614e39ace623b443c7c71dd15e4de11d5e52b14e331ab5978",
+      "version": "2026-09-01"
+    },
+    "hp.json": {
+      "bytes": 21915519,
+      "sha256": "a7b3a012e7b4007a35a7cf8da35f2373b54cc16907f80d13d62470d31f833501",
+      "version": "2026-09-01"
+    },
+    "phenotype.hpoa": {
+      "bytes": 35816037,
+      "sha256": "e89aa39c8f97bf5a52c5d160f9250a603681d630ade8ec2679d84ac5aece1f72",
+      "version": "2026-09-02"
+    }
+  },
+  "mode": "A",
+  "seed_bytes": 1654704,
+  "seed_file": "seed-mode-a.json.gz",
+  "seed_sha256": "105d97e811da454c0397a64764305f67243fb8ccd1af9600c0780d44dc6d41ad"
+}

@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Build web app (shell only; no seed in this job)
+      - name: Build web app with the committed seed
         run: |
           mkdir -p apps/web/vendor && cp -R vendor/relate-wasm apps/web/vendor/
           cd apps/web && npm ci && npm run build
@@ -75,7 +75,7 @@ jobs:
       - run: make test-pipeline
 
   engine:
-    # Builds the seed in CI (never committed until M0-12), then worker tests, parity, judge and Chrome e2e.
+    # Rebuilds the seed in CI and checks it matches the committed data/seed, then worker tests, parity, judge and e2e.
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -90,6 +90,8 @@ jobs:
           python-version: "3.11"
       - run: make bootstrap
       - run: make data seed
+      - name: Rebuilt seed is byte-identical to the committed one
+        run: cmp data/build/seed-mode-a.json.gz data/seed/seed-mode-a.json.gz
       - run: make test-worker
       - run: make test-mcp
       - run: make parity

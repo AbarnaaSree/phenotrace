@@ -42,7 +42,10 @@ expect 1 "cds-language: banned term" $PY "$HERE/cds_language.py" --root "$FIX/cd
 expect 1 "cds-language: #1 near tied" $PY "$HERE/cds_language.py" --root "$FIX/cds_tied"
 expect 1 "no-raw-execute: db.execute outside relateClient" "$HERE/no_raw_execute.sh" --root "$FIX/no_raw_execute"
 
+expect 1 "license: bare OMIM word and omim.org" $PY "$HERE/license_gate.py" --root "$FIX/license_word"
+
 echo "== allowed cases must PASS (exit 0) =="
+expect 0 "license: HPO words containing the letters omim" $PY "$HERE/license_gate.py" --root "$FIX/license_ok"
 expect 0 "no-raw-execute: relateClient.ts exempt" "$HERE/no_raw_execute.sh" --root "$FIX/no_raw_execute_ok"
 
 echo "== real repo must PASS (exit 0) =="
