@@ -1,3 +1,4 @@
+import { PlayCircle } from 'lucide-react';
 import type { PhenoApi } from '@contracts/worker-rpc';
 import type { Workbench } from '../../state/workbench';
 import { ContradictionBanner } from './ContradictionBanner';
@@ -12,6 +13,8 @@ interface Props {
   wb: Workbench;
   searchReady: boolean;
   ready: boolean;
+  /** Starts the hands-free demo. */
+  onDemo: () => void;
 }
 
 function ResultsSkeleton() {
@@ -28,12 +31,21 @@ function ResultsSkeleton() {
   );
 }
 
-export function CaseView({ api, wb, searchReady, ready }: Props) {
+export function CaseView({ api, wb, searchReady, ready, onDemo }: Props) {
   const onLoad = (p: (typeof PRESETS)[number]) => void wb.loadCase(p.observed, p.excluded, p.preset_id);
   const reportedId = reportedDisease(wb.presetId);
   return (
     <div className="case-grid">
       <div className="stack">
+        {wb.obs.length === 0 && wb.excl.length === 0 && (
+          <div className="demo-card" data-testid="demo-card">
+            <div>
+              <strong>See how it works</strong>
+              <span className="muted">A hands-free demo, about 40 s, on the real graph in this tab: a case, Why, a what-if that rolls back, the Cypher, and the agent replay.</span>
+            </div>
+            <button className="btn primary" disabled={!ready} onClick={onDemo} data-testid="demo-start"><PlayCircle size={16} aria-hidden /> Play the demo</button>
+          </div>
+        )}
         <PresetCards ready={ready} activeId={wb.presetId} onLoad={onLoad} />
         <SearchBox
           api={api}

@@ -26,6 +26,7 @@ export function App() {
   const [cypherOpen, setCypherOpen] = useState(false);
   const [proofOpen, setProofOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [demo, setDemo] = useState(false);
   const [highlightNet, setHighlightNet] = useState(false);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export function App() {
         cypherOpen={cypherOpen}
         onProof={() => setProofOpen(true)}
         onCypher={() => setCypherOpen((v) => !v)}
-        onTour={() => setTourOpen(true)}
+        onTour={() => { setDemo(false); setTourOpen(true); }}
       />
       <div className="banners">
         {boot.secondaryTab && <div className="banner" role="status">Open in another tab: this tab is a temporary copy.</div>}
@@ -59,7 +60,7 @@ export function App() {
         <LeftRail stop={wb.stop} onStop={wb.setStop} observed={wb.obs.length} excluded={wb.excl.length} />
         <main className="main">
           <BootPanel boot={boot} />
-          {wb.stop === 'case' && <CaseView api={api} wb={wb} searchReady={boot.searchReady} ready={boot.ready} />}
+          {wb.stop === 'case' && <CaseView api={api} wb={wb} searchReady={boot.searchReady} ready={boot.ready} onDemo={() => { setDemo(true); setTourOpen(true); }} />}
           {wb.stop === 'why' && <WhyView api={api} wb={wb} rank={wb.rank} ready={boot.ready} />}
           {wb.stop === 'whatif' && <WhatIfView api={api} wb={wb} ready={boot.ready} />}
           {wb.stop === 'graph' && <GraphView api={api} ready={boot.ready} />}
@@ -76,7 +77,7 @@ export function App() {
       {cypherOpen && <CypherDrawer api={api} last={wb.lastQuery} onClose={() => setCypherOpen(false)} />}
       {proofOpen && <ProofModal onClose={() => setProofOpen(false)} />}
       {tourOpen && boot.ready && (
-        <Tour wb={wb} setCypherOpen={setCypherOpen} setHighlightNet={setHighlightNet} onClose={() => setTourOpen(false)} />
+        <Tour key={demo ? 'demo' : 'tour'} autoplay={demo} wb={wb} setCypherOpen={setCypherOpen} setHighlightNet={setHighlightNet} onClose={() => setTourOpen(false)} />
       )}
       {boot.toast && (
         <div className="toast banner crimson" role="status">

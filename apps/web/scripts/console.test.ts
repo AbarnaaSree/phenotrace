@@ -128,11 +128,11 @@ test('layout: deterministic, finite, and a lone node stays near the rest', () =>
   assert.equal(forceLayout([], []).size, 0);
 });
 
-test('agent tools are refused while the user has a what-if open (worker guard relies on inWhatIf)', () => {
+test('agent tools are refused while the user has a what-if open (worker guard relies on whatIfOpen)', () => {
   engine.setCase('wi', ['HP:0001249'], []);
   engine.whatIfBegin('wi');
-  try { assert.equal(engine.inWhatIf, true); } finally { engine.whatIfDiscard(); }
-  assert.equal(engine.inWhatIf, false);
+  try { assert.equal(engine.whatIfOpen, true); } finally { engine.whatIfDiscard(); }
+  assert.equal(engine.whatIfOpen, false);
 });
 
 test('labels: a hub\'s neighbours label outwards, and overlapping labels are left out', () => {

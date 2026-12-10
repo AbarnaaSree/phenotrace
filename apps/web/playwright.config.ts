@@ -5,7 +5,7 @@ const PORT = 4173;
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 60_000,
+  timeout: 90_000,
   fullyParallel: true,
   reporter: 'list',
   use: { baseURL: `http://localhost:${PORT}`, channel: 'chrome' },

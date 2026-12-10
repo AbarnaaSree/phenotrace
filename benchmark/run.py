@@ -1,8 +1,8 @@
 """Run every system on one split (plan §6). Dev may be run freely; Test runs once, after the prereg-v1 tag.
 
-python3 -I benchmark/run.py --split dev     # tunes B3 on Dev, writes benchmark/tuning.json
+python3 -I benchmark/run.py --split dev     # Dev; tunes B3 only if benchmark/tuning.json is absent or --retune
 python3 -I benchmark/run.py --split test    # frozen Test run; refuses without the tag or if already run
-Writes data/build/bench_<split>.jsonl (per case x regime x system), then calls stats.py for the report.
+Writes data/build/bench_<split>.jsonl (per case x regime x system); benchmark/stats.py turns it into the report.
 """
 from __future__ import annotations
 
@@ -27,8 +27,6 @@ ROOT = oracle.ROOT
 # pipeline/export_prereg_seed.py rebuilds byte-identically; the app's own seed has a different layout.
 PREREG_SEED = ROOT / "data/build/seed-mode-a.prereg.json.gz"
 os.environ["PT_SEED"] = str(PREREG_SEED)
-if not PREREG_SEED.exists():
-    raise SystemExit(f"no {PREREG_SEED.name}: run python3 -I pipeline/export_prereg_seed.py (make reproduce does this)")
 BUILD = ROOT / "data/build"
 WEB = ROOT / "apps/web"
 B3_GRID = [(k1, b) for k1 in (0.9, 1.2, 1.5, 2.0) for b in (0.5, 0.75, 1.0)]
@@ -111,11 +109,13 @@ def main() -> int:
     ap.add_argument("--reproduce", action="store_true", help="re-run the frozen Test protocol (make reproduce)")
     ap.add_argument("--retune", action="store_true", help="Dev only: overwrite benchmark/tuning.json")
     args = ap.parse_args()
+    if not PREREG_SEED.exists():
+        raise SystemExit(f"no {PREREG_SEED.name}: run python3 -I pipeline/export_prereg_seed.py (make reproduce does)")
     tuning_path = ROOT / "benchmark/tuning.json"
     if args.split == "test":
         tag = subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/prereg-v1"], cwd=ROOT, capture_output=True)
         if tag.returncode != 0:
-            raise SystemExit("refusing: tag prereg-v1 missing (commit PREREGISTRATION.md and tag it first)")
+            raise SystemExit("refusing: tag prereg-v1 missing (run git fetch --tags; a tarball or --no-tags clone lacks it)")
         diff = subprocess.run(["git", "diff", "--quiet", "prereg-v1", "--", "benchmark/PREREGISTRATION.md"], cwd=ROOT)
         if diff.returncode != 0:
             raise SystemExit("refusing: PREREGISTRATION.md changed since prereg-v1")

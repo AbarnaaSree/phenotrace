@@ -212,12 +212,21 @@ export interface PhenoApi {
 
 export type QueryName = 'contradictions' | 'rank' | 'explain' | 'set_case' | 'flip' | 'search';
 
+/** The persistent Relate store as OPFS holds it; null when the tab runs on an in-memory copy. */
+export interface StoreInfo {
+  /** OPFS path, e.g. relate/pt_3_1_0_A_97157389. */
+  path: string;
+  files: number;
+  /** Total bytes, or null if the browser would not report sizes while the store is open. */
+  bytes: number | null;
+}
+
 export type BootStage = 'download' | 'ontology' | 'phenotypes' | 'diseases' | 'warm';
 
 export type WorkerEvent =
   | { type: 'progress'; stage: BootStage; done: number; total: number }
   | { type: 'phase'; search: true }
-  | { type: 'ready'; manifest: SeedManifest; warm: boolean; ms: number }
+  | { type: 'ready'; manifest: SeedManifest; warm: boolean; ms: number; store: StoreInfo | null }
   | { type: 'secondaryTab' }
   | { type: 'dead'; message: string }
   | { type: 'timeout'; method: string }

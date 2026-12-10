@@ -1,6 +1,6 @@
 // Dedicated worker: boot (plan §3.2) and the RPC transport. All Relate work goes through engine.ts.
 // Transport: requests {id, method, args} -> {id, ok, value|error}; events are bare WorkerEvents.
-import type { RpcRequest, RpcResponse, SeedManifest, WorkerEvent } from '@contracts/worker-rpc';
+import type { RpcRequest, RpcResponse, SeedManifest, StoreInfo, WorkerEvent } from '@contracts/worker-rpc';
 import init, { RelateDb } from '../../vendor/relate-wasm/relate.js';
 import wasmUrl from '../../vendor/relate-wasm/relate_bg.wasm?url';
 import { Engine, WhatIfAborted } from './engine.ts';
@@ -70,6 +70,27 @@ function openStore(m: SeedManifest): Promise<RelateHandle | null> {
   });
 }
 
+/** What the open store occupies in OPFS, for the boot panel (the files DevTools shows under Storage). */
+async function storeInfo(name: string): Promise<StoreInfo | null> {
+  try {
+    const root = await navigator.storage.getDirectory();
+    const dir = await (await root.getDirectoryHandle('relate')).getDirectoryHandle(name);
+    let files = 0;
+    let bytes: number | null = 0;
+    const walk = async (d: FileSystemDirectoryHandle): Promise<void> => {
+      for await (const h of (d as unknown as { values(): AsyncIterable<FileSystemHandle> }).values()) {
+        if (h.kind === 'directory') { await walk(h as FileSystemDirectoryHandle); continue; }
+        files++;
+        try { if (bytes !== null) bytes += (await (h as FileSystemFileHandle).getFile()).size; } catch { bytes = null; }
+      }
+    };
+    await walk(dir);
+    return { path: `relate/${name}`, files, bytes };
+  } catch {
+    return null;
+  }
+}
+
 /** Delete other relate/pt_* OPFS stores; only called while holding the lock (plan §3.2 step 4). */
 async function gcStores(keep: string): Promise<void> {
   try {
@@ -90,8 +111,10 @@ async function boot(): Promise<void> {
   if (!mres.ok) throw new Error(`manifest.json missing: HTTP ${mres.status}`);
   const m = (await mres.json()) as SeedManifest;
   let db: RelateHandle | null = null;
+  let persistent = false;
   try {
     db = await openStore(m);
+    persistent = db !== null;
   } catch {
     db = null; // OPFS unavailable (e.g. private mode): fall back to an in-memory copy
   }
@@ -120,7 +143,8 @@ async function boot(): Promise<void> {
   tools = agentHandlers(engine, db, TIMEOUT_MS);
   manifest = m;
   waiting.splice(0).forEach((w) => w.ok());
-  post({ type: 'ready', manifest: m, warm, ms: Math.round(performance.now() - t0) });
+  const ms = Math.round(performance.now() - t0);
+  post({ type: 'ready', manifest: m, warm, ms, store: persistent ? await storeInfo(storeName(m)) : null });
 }
 
 function ready(): Promise<Engine> {
@@ -150,15 +174,16 @@ const METHODS: Record<string, Handler> = {
   console: (e, q: string, p: unknown) => e.console(q, p),
   agentTool: (e, name: string, input: unknown) => {
     // The handle has one transaction slot: an agent tool must not run inside (or abort) the user's open what-if.
-    if (e.inWhatIf) throw new Error('The user has a what-if open in the app; ask them to Discard or Keep it first.');
+    if (e.whatIfOpen) throw new Error('The user has a what-if open in the app; ask them to Discard or Keep it first.');
     return runAgentTool(tools as Handlers, name, input);
   },
 };
 
-// Search may run after phase 1, before the disease transaction commits; everything else waits for ready.
+// Every method waits for ready. Seeding runs synchronously on this thread, so a request sent after the 'phase' event
+// (which lets the UI accept search input early) is queued and answered as soon as the seed commits.
 self.onmessage = async (ev: MessageEvent<RpcRequest>) => {
   const { id, method, args } = ev.data;
-  const fn = METHODS[method];
+  const fn = Object.hasOwn(METHODS, method) ? METHODS[method] : undefined;
   if (!fn) return post({ id, ok: false, error: `Unknown method ${method}` });
   if (dead) return post({ id, ok: false, error: 'The engine stopped. Reload the page.' });
   try {

@@ -56,7 +56,7 @@ test('what-if: keep commits; an error inside aborts and rolls back', () => {
   assert.deepEqual(engine.getCase('t2').excl, ['HP:0001250']);
   engine.whatIfBegin('t2');
   assert.throws(() => engine.explain('t2', 'ORPHA:does-not-exist'), WhatIfAborted);
-  assert.equal(engine.inWhatIf, false);
+  assert.equal(engine.whatIfOpen, false);
   assert.deepEqual(engine.getCase('t2').excl, ['HP:0001250']);
 });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify PhenoTrace offline in about 15 s (plan Phase 7.3). No network, no keys.
+# Verify PhenoTrace offline in about 6 s (plan Phase 7.3). No network, no keys.
 #   ./judge.sh          steps 1-7
 #   ./judge.sh --web    also the Playwright offline run (needs `npm ci` and Playwright Chromium in apps/web)
 set -uo pipefail

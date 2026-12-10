@@ -9,7 +9,7 @@ export function watchConsole(page: Page): { expectNone: () => void } {
 }
 
 export async function waitReady(page: Page): Promise<void> {
-  await expect(page.getByTestId('boot-panel')).toContainText('Ready', { timeout: 20_000 });
+  await expect(page.getByTestId('boot-panel')).toContainText('Ready', { timeout: 60_000 }); // a cold seed on a shared CI runner can pass 20 s
   await expect(page.getByTestId('preset-card').first()).toBeEnabled();
 }
 

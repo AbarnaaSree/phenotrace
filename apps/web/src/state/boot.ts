@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { BootStage, SeedManifest, WorkerEvent } from '@contracts/worker-rpc';
+import type { BootStage, SeedManifest, StoreInfo, WorkerEvent } from '@contracts/worker-rpc';
 import type { ApiHandle } from '../rpc';
 
 export interface BootState {
@@ -14,6 +14,8 @@ export interface BootState {
   toast: string | null;
   workerNetwork: number;
   readyAt: number | null;
+  /** The OPFS store and how this load reached it; null until ready or on an in-memory copy. */
+  store: (StoreInfo & { warm: boolean; ms: number }) | null;
   dismissToast: () => void;
 }
 
@@ -21,7 +23,7 @@ export function useBoot(handle: ApiHandle): BootState {
   const [s, setS] = useState<Omit<BootState, 'dismissToast'>>({
     searchReady: false, ready: false, manifest: null, progress: null,
     totals: { phenotypes: null, diseases: null },
-    secondaryTab: false, dead: null, toast: null, workerNetwork: 0, readyAt: null,
+    secondaryTab: false, dead: null, toast: null, workerNetwork: 0, readyAt: null, store: null,
   });
   const handleRef = useRef(handle);
 
@@ -39,6 +41,7 @@ export function useBoot(handle: ApiHandle): BootState {
           case 'ready':
             return {
               ...p, searchReady: true, ready: true, manifest: e.manifest, readyAt: performance.now(),
+              store: e.store ? { ...e.store, warm: e.warm, ms: e.ms } : null,
               totals: { phenotypes: e.manifest.counts.phenotypes ?? null, diseases: e.manifest.counts.diseases ?? null },
             };
           case 'secondaryTab': return { ...p, secondaryTab: true };

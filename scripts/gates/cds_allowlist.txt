@@ -2,3 +2,7 @@
 Research use only — not for diagnosis
 Research Use Only. Not a medical device; not for diagnosis.
 Research use only, not for diagnosis
+# HPO term label (HP:0000358), quoted in the recorded agent run; not a probability word.
+Posteriorly rotated ears
+# The agent's own research-use caveat in the recorded run.
+the ranking is a research aid, not a diagnosis

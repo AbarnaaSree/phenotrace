@@ -76,7 +76,7 @@ function handle(handlers: Handlers, req: Req): void {
     send({ id, result: {} });
   } else if (method === 'tools/call') {
     const name = String(params?.name ?? '');
-    const fn = handlers[name];
+    const fn = Object.hasOwn(handlers, name) ? handlers[name] : undefined;
     if (!fn) {
       send({ id, error: { code: -32602, message: `Unknown tool: ${name}` } });
       return;

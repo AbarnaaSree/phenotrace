@@ -106,9 +106,10 @@ export function useWorkbench(api: PhenoApi): Workbench {
     try {
       await api.setCase(CASE_ID, o, x);
       setLastQuery('set_case');
-      await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      await refresh(); // re-reads the stored case, so the chips match the graph even after a failed write
     }
   }, [api, refresh]);
 
@@ -129,9 +130,10 @@ export function useWorkbench(api: PhenoApi): Workbench {
     try {
       await api.whatIf.flip(id, to);
       setLastQuery('flip');
-      await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      await refresh();
     }
   }, [api, refresh]);
 

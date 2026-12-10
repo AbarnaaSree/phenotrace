@@ -84,6 +84,8 @@ def main() -> int:
     ap.add_argument("--split", choices=["dev", "test"], required=True)
     ap.add_argument("--out", default=str(ROOT / "benchmark/results/public"))
     args = ap.parse_args()
+    if args.split != "test" and pathlib.Path(args.out).resolve() == (ROOT / "benchmark/results/public").resolve():
+        raise SystemExit("refusing: benchmark/results/public holds the frozen Test result; pass --out for Dev")
     rows = [json.loads(ln) for ln in (ROOT / f"data/build/bench_{args.split}.jsonl").read_text(encoding="utf-8").splitlines()]
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
