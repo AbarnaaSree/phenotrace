@@ -80,3 +80,58 @@ export function fit(points: Iterable<Pt>): { x: number; y: number; w: number; h:
   const h = Math.max(y1 - y0 + 2 * pad, 260);
   return { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h };
 }
+
+/**
+ * Which way each node's label should point: away from the middle of its neighbours, so the labels of a hub's
+ * neighbours fan outwards instead of stacking under each node. Nodes with no clear direction (a hub, or a node
+ * with no neighbours) get straight down.
+ */
+export function labelSides(pos: Map<number, Pt>, edges: [number, number][]): Map<number, Pt> {
+  const sum = new Map<number, { x: number; y: number; n: number }>();
+  const add = (id: number, other: number): void => {
+    const o = pos.get(other);
+    if (!o || id === other) return;
+    const s = sum.get(id) ?? { x: 0, y: 0, n: 0 };
+    sum.set(id, { x: s.x + o.x, y: s.y + o.y, n: s.n + 1 });
+  };
+  edges.forEach(([a, b]) => { add(a, b); add(b, a); });
+  const out = new Map<number, Pt>();
+  pos.forEach((p, id) => {
+    const s = sum.get(id);
+    const ex = s ? p.x - s.x / s.n : 0;
+    const ey = s ? p.y - s.y / s.n : 0;
+    const d = Math.sqrt(ex * ex + ey * ey);
+    out.set(id, d < 1e-6 ? { x: 0, y: 1 } : { x: ex / d, y: ey / d });
+  });
+  return out;
+}
+
+export interface LabelSpot { x: number; y: number; anchor: 'start' | 'middle' | 'end' }
+export interface LabelItem { id: number; p: Pt; side: Pt; text: string; priority: number }
+
+/**
+ * Where each label goes, relative to its node, or nothing when it would overlap a label already placed or another
+ * node. Labels are placed in priority order, so the selected node and the hubs keep theirs. Sizes are in drawing
+ * units: r is the node radius, fs the font size, u one screen pixel.
+ */
+export function placeLabels(items: LabelItem[], r: number, fs: number, u: number): Map<number, LabelSpot> {
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  const hit = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const nodes: Box[] = items.map(({ p }) => ({ x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r }));
+  const placed: Box[] = [];
+  const out = new Map<number, LabelSpot>();
+  [...items].sort((a, b) => b.priority - a.priority || a.id - b.id).forEach((it) => {
+    const { side, p } = it;
+    const anchor = side.x > 0.4 ? 'start' : side.x < -0.4 ? 'end' : 'middle';
+    const x = anchor === 'middle' ? 0 : side.x * (r + 5 * u);
+    const y = anchor !== 'middle' ? side.y * (r + 5 * u) + 4 * u : side.y > 0 ? r + 14 * u : -(r + 6 * u);
+    const w = it.text.length * fs * 0.58;
+    const left = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    const box = { x0: p.x + left - 2 * u, y0: p.y + y - fs, x1: p.x + left + w + 2 * u, y1: p.y + y + 3 * u };
+    const own = items.indexOf(it);
+    if (placed.some((b) => hit(b, box)) || nodes.some((b, i) => i !== own && hit(b, box))) return;
+    placed.push(box);
+    out.set(it.id, { x, y, anchor });
+  });
+  return out;
+}

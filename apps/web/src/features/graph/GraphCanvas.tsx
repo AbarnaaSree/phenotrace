@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { GraphNode, GraphRel } from '@contracts/worker-rpc';
-import { fit, type Pt } from './layout';
+import { fit, labelSides, placeLabels, type Pt } from './layout';
 
 interface Props {
   nodes: GraphNode[];
@@ -60,6 +60,7 @@ function bundle(rels: GraphRel[]): Map<number, { k: number; m: number; flip: boo
 export function GraphCanvas({ nodes, rels, pos, selected, onSelect }: Props) {
   const base = useMemo(() => fit(pos.values()), [pos]);
   const bundles = useMemo(() => bundle(rels), [rels]);
+  const sides = useMemo(() => labelSides(pos, rels.map((r) => [r.start, r.end] as [number, number])), [pos, rels]);
   const [view, setView] = useState<{ scale: number; x: number; y: number }>({ scale: 1, x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -88,6 +89,14 @@ export function GraphCanvas({ nodes, rels, pos, selected, onSelect }: Props) {
   const relLabels = rels.length <= 16 || view.scale >= 2.2;
   const fs = { node: 11.5 * u, rel: 9.5 * u };
   const R = R_PX * u;
+  const degree = new Map<number, number>();
+  rels.forEach((r) => { degree.set(r.start, (degree.get(r.start) ?? 0) + 1); degree.set(r.end, (degree.get(r.end) ?? 0) + 1); });
+  const spots = showLabels
+    ? placeLabels(nodes.flatMap((n) => {
+      const p = pos.get(n.id);
+      return p ? [{ id: n.id, p, side: sides.get(n.id) ?? { x: 0, y: 1 }, text: clip(n.caption, 26), priority: n.id === selected ? 1e9 : degree.get(n.id) ?? 0 }] : [];
+    }), R, fs.node, u)
+    : new Map();
 
   const onDown = (e: PointerEvent): void => {
     drag.current = { x: e.clientX, y: e.clientY, moved: false };
@@ -138,6 +147,9 @@ export function GraphCanvas({ nodes, rels, pos, selected, onSelect }: Props) {
         {nodes.map((n) => {
           const p = pos.get(n.id);
           if (!p) return null;
+          // The label faces away from the node's neighbours; it is left out where it would overlap (the title and
+          // the detail panel still name the node).
+          const spot = spots.get(n.id);
           return (
             <g
               key={`n${n.id}`} className={n.id === selected ? 'gnode sel' : 'gnode'} transform={`translate(${p.x},${p.y})`}
@@ -147,9 +159,9 @@ export function GraphCanvas({ nodes, rels, pos, selected, onSelect }: Props) {
               onClick={(e) => { e.stopPropagation(); onSelect(n.id); }}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(n.id); } }}
             >
-              <rect x={-R} y={-R} width={2 * R} height={2 * R + (showLabels ? 18 * u : 0)} fill="transparent" />
+              <rect x={-R} y={-R} width={2 * R} height={2 * R} fill="transparent" />
               <circle r={R} fill={colorOf(n)} />
-              {showLabels && <text y={R + 14 * u} textAnchor="middle" fontSize={fs.node} strokeWidth={3 * u}>{clip(n.caption, 26)}</text>}
+              {spot && <text x={spot.x} y={spot.y} textAnchor={spot.anchor} fontSize={fs.node} strokeWidth={3 * u}>{clip(n.caption, 26)}</text>}
               <title>{`${n.labels.join(':')} · ${n.caption}${n.key ? ` (${n.key.value})` : ''}`}</title>
             </g>
           );
