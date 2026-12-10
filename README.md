@@ -5,6 +5,8 @@ The HPO rare-disease graph, running in Relate inside your browser tab with no se
 you observed and the ones you ruled out, trace every score along its `IS_A` paths, test a what-if inside a
 transaction that rolls back, and let an AI agent work out which unrecorded finding would change the answer.
 
+**Live demo:** https://abarnaasree.github.io/phenotrace/ (Chrome; it runs entirely in the tab, with no server).
+
 **Research use only — not for diagnosis.**
 
 ![Real app, Mode A, warm reload: a published case profile is picked, the ranking appears with the paper's disease at
@@ -12,7 +14,7 @@ rank 2, then Why draws each finding's IS_A path to the disease](docs/media/demo.
 
 *Real app, Mode A, recorded from a local build (about 9 s).*
 
-- **Status:** Live, run locally. The seed is committed at `data/seed/`; see [the data licences](THIRD_PARTY_LICENSES.md).
+- **Status:** Live at https://abarnaasree.github.io/phenotrace/ and locally. The seed is committed at `data/seed/`; see [the data licences](THIRD_PARTY_LICENSES.md).
 - **Last reviewed:** 2026-12-10
 - **Tested in:** Chrome only. Safari and Firefox are untested.
 
