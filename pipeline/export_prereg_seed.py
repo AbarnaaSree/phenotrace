@@ -61,7 +61,9 @@ def build_prereg() -> dict:
 
 
 def main() -> int:
-    blob = encode(build_prereg())
+    blob = bytearray(encode(build_prereg()))
+    blob[9] = 19  # pinned file was built on macOS (zlib OS byte 19); CI checks a Linux rebuild matches
+    blob = bytes(blob)
     got = hashlib.sha256(blob).hexdigest()
     if got != PREREG_SHA256:
         print(f"export_prereg_seed: sha256 {got[:12]} differs from the pre-registered {PREREG_SHA256[:12]}",

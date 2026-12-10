@@ -100,7 +100,9 @@ def build(mode: str = "A", f_missing: float = F_MISSING_DEFAULT) -> tuple[dict, 
 
 def encode(seed: dict) -> bytes:
     text = json.dumps(seed, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return gzip.compress(text.encode("utf-8"), compresslevel=9, mtime=0)
+    blob = bytearray(gzip.compress(text.encode("utf-8"), compresslevel=9, mtime=0))
+    blob[9] = 255  # gzip header OS byte: zlib writes the build platform (19 macOS, 3 Linux); 255 = unknown, same everywhere
+    return bytes(blob)
 
 
 def manifest_for(blob: bytes, mode: str, counts: dict) -> dict:

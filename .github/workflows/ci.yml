@@ -92,6 +92,8 @@ jobs:
       - run: make data seed
       - name: Rebuilt seed is byte-identical to the committed one
         run: cmp data/build/seed-mode-a.json.gz data/seed/seed-mode-a.json.gz
+      - name: Pre-registered benchmark seed rebuilds to its pinned SHA-256 (what make reproduce needs)
+        run: python3 -I pipeline/export_prereg_seed.py
       - run: make test-worker
       - run: make test-mcp
       - run: make parity
