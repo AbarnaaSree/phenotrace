@@ -16,7 +16,7 @@ rank 2, then Why draws each finding's IS_A path to the disease](docs/media/demo.
 - **Last reviewed:** 2026-12-10
 - **Tested in:** Chrome only. Safari and Firefox are untested.
 
-## Verify in 15 seconds
+## Verify: build the seed once, then check offline in seconds
 
 ```bash
 make bootstrap        # verify the vendored Relate 1.6.0 WASM and install JS dependencies
@@ -31,6 +31,21 @@ the Playwright offline reload.
 If `make data` fails with `CERTIFICATE_VERIFY_FAILED` (macOS with the python.org installer), point Python at a CA
 bundle and run it again: `export SSL_CERT_FILE=$(python3 -m certifi)`, or run `Install Certificates.command` from
 the Python folder in Applications.
+
+## What it does
+
+1. You enter the findings you observed and the findings you ruled out, or pick one of six presets.
+2. Your browser loads the HPO graph (19,894 terms) and 4,355 Orphanet rare diseases into
+   [Relate](https://www.npmjs.com/package/@relate/relate-wasm) running as WebAssembly in a worker. It stores them in
+   OPFS and makes no server calls. After the first visit, a service worker serves the app offline.
+3. A Cypher query ranks every disease with at least one matching finding (Query 2 in `db/queries/02_rank.cypher`).
+4. **Why** draws the connected context as a graph: each finding follows its `IS_A` path through HPO to the disease
+   annotation it matched, and every lane converges on the disease, weighted by what it added. The lanes plus the
+   ruled-out penalties replay to the exact score.
+5. **What-if** opens a Relate transaction, flips a finding between present and ruled out, re-ranks, and then either
+   discards (rollback, with a digest check that the ranking is identical) or keeps the change.
+
+Each disease lists its **associated** genes from Orphanet. These are associations, not causal claims.
 
 ## Proof: what the benchmark measured
 
@@ -54,23 +69,9 @@ semantic similarity (B4). [The full report](benchmark/results/public/summary.md)
 optimistic ranks and the breakdown by whether a paper is cited in HPOA. To recompute it from the per-case CSV, run
 `make benchmark`.
 
-An exploratory analysis on the Dev split only, run after the Test run, explains most of the gap. See the
-[limitations](docs/limitations.md).
-
-## What it does
-
-1. You enter the findings you observed and the findings you ruled out, or pick one of six presets.
-2. Your browser loads the HPO graph (19,894 terms) and 4,355 Orphanet rare diseases into
-   [Relate](https://www.npmjs.com/package/@relate/relate-wasm) running as WebAssembly in a worker. It stores them in
-   OPFS and makes no server calls. After the first visit, a service worker serves the app offline.
-3. A Cypher query ranks every disease with at least one matching finding (Query 2 in `db/queries/02_rank.cypher`).
-4. **Why** draws the connected context as a graph: each finding follows its `IS_A` path through HPO to the disease
-   annotation it matched, and every lane converges on the disease, weighted by what it added. The lanes plus the
-   ruled-out penalties replay to the exact score.
-5. **What-if** opens a Relate transaction, flips a finding between present and ruled out, re-ranks, and then either
-   discards (rollback, with a digest check that the ranking is identical) or keeps the change.
-
-Each disease lists its **associated** genes from Orphanet. These are associations, not causal claims.
+An exploratory analysis on the Dev split only, run after the Test run, points at the ruled-out penalty rather than
+the graph walk: with every ruled-out finding removed, Dev R@1 rises from 25.6% to 40.5% (Regime A). It is not a
+pre-registered result and is not claimed from this Test run. See the [limitations](docs/limitations.md).
 
 ## Screenshots
 
@@ -143,7 +144,7 @@ Known approximations:
 These come from [the M0 receipts](docs/m0-receipts.json):
 
 - Cold boot to ready: 3.8 s. That covers the download, the hash check and seeding two transactions into OPFS.
-- Warm reload to first ranking: 1.9 s.
+- Warm reload to first ranking: 1.8 s.
 - Ranking: p50 97 ms and p95 224 ms over 31 cases. With three broad ruled-out terms, p95 is 197 ms.
 - Search: warm p95 4 ms.
 - A second tab seeds an in-memory copy and keeps working.
